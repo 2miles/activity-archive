@@ -22,17 +22,10 @@ from pathlib import Path
 from activity_archive.activity import activity_start_local, is_run
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, RUN_DISTANCE_GRID_PATH
+from activity_archive.theme import THEME_CSS
 from activity_archive.units import meters_to_miles, safe_float
 
 
-LEVEL_COLORS = [
-    "#1c2720",
-    "#08713a",
-    "#15964a",
-    "#55d45f",
-    "#bde64b",
-    "#f2dc3f",
-]
 
 
 @dataclass(frozen=True)
@@ -193,21 +186,8 @@ def render_html(daily_miles: dict[date, float]) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Running Grid</title>
   <style>
-    :root {{
-      color-scheme: dark;
-      --bg: #0f1511;
-      --text: #eef4ef;
-      --muted: #9baaa0;
-      --label: #b7c2ba;
-      --line: #303a33;
-      --accent: #8ee05d;
-      --level-0: {LEVEL_COLORS[0]};
-      --level-1: {LEVEL_COLORS[1]};
-      --level-2: {LEVEL_COLORS[2]};
-      --level-3: {LEVEL_COLORS[3]};
-      --level-4: {LEVEL_COLORS[4]};
-      --level-5: {LEVEL_COLORS[5]};
-    }}
+{THEME_CSS}
+  :root {{ color-scheme: dark; }}
 
     * {{
       box-sizing: border-box;
@@ -340,7 +320,7 @@ def render_html(daily_miles: dict[date, float]) -> str:
       width: 13px;
       height: 13px;
       border-radius: 2px;
-      border: 1px solid rgba(238, 244, 239, 0.04);
+      border: 1px solid var(--grid-cell-border);
       background: var(--level-0);
     }}
 
@@ -368,7 +348,7 @@ def render_html(daily_miles: dict[date, float]) -> str:
       width: 13px;
       height: 13px;
       border-radius: 2px;
-      border: 1px solid rgba(238, 244, 239, 0.04);
+      border: 1px solid var(--grid-cell-border);
     }}
 
     .empty-state {{
@@ -378,6 +358,10 @@ def render_html(daily_miles: dict[date, float]) -> str:
     }}
 
     @media (max-width: 720px) {{
+      .year-card + .year-card {{
+        margin-top: 32px;
+      }}
+
       main {{
         padding: 22px 12px 36px;
       }}
@@ -397,10 +381,12 @@ def render_html(daily_miles: dict[date, float]) -> str:
         font-size: 3rem;
       }}
     }}
+    #embedded:target > header > h1 {{ display: none; }}
+    #embedded:target > .hero {{ margin-bottom: 16px; }}
   </style>
 </head>
 <body>
-  <main>
+  <main id="embedded">
     <header class="hero">
       <h1>Running <span>Grid</span></h1>
       <div class="legend" aria-hidden="true">

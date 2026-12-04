@@ -23,6 +23,7 @@ from pathlib import Path
 from activity_archive.activity import is_run, parse_iso_datetime
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, RUNS_LOG_HTML_PATH
+from activity_archive.theme import THEME_CSS
 from activity_archive.units import (
     meters_to_miles,
     pace_mmss,
@@ -144,15 +145,8 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Running Log</title>
   <style>
-    :root {{
-      color-scheme: dark;
-      --bg: #0f1511;
-      --text: #eef4ef;
-      --muted: #9baaa0;
-      --label: #b7c2ba;
-      --line: #303a33;
-      --accent: #8ee05d;
-    }}
+{THEME_CSS}
+  :root {{ color-scheme: dark; }}
 
     * {{
       box-sizing: border-box;
@@ -300,13 +294,17 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
 
     @media (hover: hover) and (pointer: fine) {{
       tbody tr:hover {{
-        background: rgba(142, 224, 93, 0.045);
+        background: var(--accent-wash);
       }}
     }}
 
     @media (max-width: 720px) {{
       main {{
         padding: 22px 12px 36px;
+      }}
+
+      .month-section + .month-section {{
+        margin-top: 32px;
       }}
 
       h1 {{

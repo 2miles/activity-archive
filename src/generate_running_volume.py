@@ -23,6 +23,7 @@ from pathlib import Path
 from activity_archive.activity import activity_start_local, is_run
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, RUNNING_VOLUME_HTML_PATH
+from activity_archive.theme import THEME_CSS
 from activity_archive.units import meters_to_miles, safe_float
 
 
@@ -242,11 +243,11 @@ def render_svg(
           <desc id="chart-desc-{chart_index}">Each bar is one day of running distance.</desc>
           <defs>
             <linearGradient id="bar-gradient-{chart_index}" x1="0" y1="{chart_bottom}" x2="0" y2="{top_pad}" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#08713a" />
-              <stop offset="28%" stop-color="#15964a" />
-              <stop offset="50%" stop-color="#55d45f" />
-              <stop offset="78%" stop-color="#bde64b" />
-              <stop offset="100%" stop-color="#f2dc3f" />
+              <stop offset="0%" stop-color="var(--level-1)" />
+              <stop offset="28%" stop-color="var(--level-2)" />
+              <stop offset="50%" stop-color="var(--level-3)" />
+              <stop offset="78%" stop-color="var(--level-4)" />
+              <stop offset="100%" stop-color="var(--level-5)" />
             </linearGradient>
           </defs>
           <rect class="chart-bg" x="0" y="0" width="{width}" height="{height}" rx="10" />
@@ -317,16 +318,8 @@ def render_html(
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Running Graph</title>
   <style>
-    :root {{
-      color-scheme: dark;
-      --bg: #0f1511;
-      --panel: #19201b;
-      --text: #eef4ef;
-      --muted: #9baaa0;
-      --line: #303a33;
-      --bar: #55d45f;
-      --bar-strong: #8ee05d;
-    }}
+{THEME_CSS}
+  :root {{ color-scheme: dark; }}
 
     * {{
       box-sizing: border-box;
@@ -359,7 +352,7 @@ def render_html(
     }}
 
     h1 span {{
-      color: var(--bar-strong);
+      color: var(--accent);
       font-style: italic;
     }}
 
@@ -378,7 +371,7 @@ def render_html(
       align-items: end;
       margin-bottom: 18px;
       padding-bottom: 14px;
-      border-bottom: 1px solid var(--bar-strong);
+      border-bottom: 1px solid var(--accent);
     }}
 
     h2 {{
@@ -403,7 +396,7 @@ def render_html(
 
     .chart-summary dt {{
       margin: 0 0 2px;
-      color: #b7c2ba;
+      color: var(--label);
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.07em;
@@ -441,19 +434,19 @@ def render_html(
     }}
 
     .grid-line {{
-      stroke: #354139;
+      stroke: var(--chart-grid-line);
       stroke-width: 1;
       opacity: 0.9;
     }}
 
     .month-line {{
-      stroke: #59665e;
+      stroke: var(--chart-month-line);
       stroke-width: 1.25;
       opacity: 0.82;
     }}
 
     .axis-line {{
-      stroke: #647168;
+      stroke: var(--chart-axis);
       stroke-width: 1;
     }}
 
@@ -490,6 +483,10 @@ def render_html(
       color: var(--muted);
     }}
 
+    @media (max-width: 720px) {{
+      .chart-panel + .chart-panel {{ margin-top: 32px; }}
+    }}
+
     @media (max-width: 640px) {{
       main {{
         padding: 22px 12px 36px;
@@ -517,10 +514,11 @@ def render_html(
         gap: 12px 24px;
       }}
     }}
+    #embedded:target > header {{ display: none; }}
   </style>
 </head>
 <body>
-  <main>
+  <main id="embedded">
     <header>
       <h1>Running <span>Graph</span></h1>
     </header>

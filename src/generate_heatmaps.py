@@ -10,6 +10,7 @@ from branca.element import MacroElement, Template
 
 from activity_archive.activity import activity_start_local, activity_type
 from activity_archive.paths import ACTIVITIES_DIR, HEATMAPS_DIR
+from activity_archive.theme import THEME_CSS
 
 PORTLAND_CENTER = [45.5231, -122.6765]
 DEFAULT_ZOOM = 10
@@ -73,12 +74,13 @@ class RouteExplorer(MacroElement):
         """
         {% macro header(this, kwargs) %}
         <style>
+          {{ this.theme_css }}
           .route-explorer-control {
-            background: rgba(16, 23, 18, 0.94);
-            border: 1px solid rgba(190, 208, 195, 0.18);
+            background: var(--map-control-bg);
+            border: 1px solid var(--map-control-border);
             border-radius: 12px;
-            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.34);
-            color: #eef4ef;
+            box-shadow: 0 5px 18px var(--map-control-shadow);
+            color: var(--text);
             font: 600 13px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             padding: 10px;
             width: min(390px, calc(100vw - 70px));
@@ -98,20 +100,20 @@ class RouteExplorer(MacroElement):
             min-width: 0;
           }
           .route-explorer-field > label {
-            color: #9eaaa1;
+            color: var(--muted);
             font-size: 10px;
             letter-spacing: 0.08em;
             text-transform: uppercase;
           }
           .route-explorer-control select {
             appearance: none;
-            background: #263029;
+            background: var(--line-subtle);
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23b7c2ba' d='M1.4 1.2 6 5.8l4.6-4.6L12 2.6l-6 6-6-6z'/%3E%3C/svg%3E");
             background-position: right 9px center;
             background-repeat: no-repeat;
             border: 1px solid transparent;
             border-radius: 999px;
-            color: #d8e1da;
+            color: var(--map-control-text);
             cursor: pointer;
             font: inherit;
             padding: 6px 26px 6px 9px;
@@ -123,7 +125,7 @@ class RouteExplorer(MacroElement):
           }
           .route-explorer-legend {
             align-items: center;
-            color: #b7c2ba;
+            color: var(--label);
             display: none;
             font-size: 11px;
             gap: 9px;
@@ -141,11 +143,13 @@ class RouteExplorer(MacroElement):
 
         {% macro script(this, kwargs) %}
         const routeExplorerData = {{ this.routes | tojson }};
+        const routeExplorerPalette = getComputedStyle(document.documentElement);
+        const routeExplorerColor = (token) => routeExplorerPalette.getPropertyValue(token).trim();
         const routeExplorerColors = {
-          run: "#ff006e",
-          hike: "#65e572",
-          walk: "#2da8ff",
-          ride: "#ffd43b"
+          run: routeExplorerColor("--map-run"),
+          hike: routeExplorerColor("--map-hike"),
+          walk: routeExplorerColor("--map-walk"),
+          ride: routeExplorerColor("--map-ride")
         };
         const routeExplorerState = {
           activity: "all",
@@ -158,13 +162,13 @@ class RouteExplorer(MacroElement):
 
         routeExplorerData.forEach((route) => {
           const halo = L.polyline(route.coords, {
-            color: "#f4f7f0",
+            color: routeExplorerColor("--map-halo-light"),
             weight: 8,
             opacity: 0.070,
             interactive: false
           }).addTo({{ this._parent.get_name() }});
           const core = L.polyline(route.coords, {
-            color: "#ff006e",
+            color: routeExplorerColor("--map-run"),
             weight: 1.5,
             opacity: 0.66
           }).addTo({{ this._parent.get_name() }});
@@ -222,10 +226,10 @@ class RouteExplorer(MacroElement):
               </div>
             </div>
             <div class="route-explorer-legend">
-              <span><i style="background:#ff006e"></i>Runs</span>
-              <span><i style="background:#65e572"></i>Hikes</span>
-              <span><i style="background:#2da8ff"></i>Walks</span>
-              <span><i style="background:#ffd43b"></i>Rides</span>
+              <span><i style="background:var(--map-run)"></i>Runs</span>
+              <span><i style="background:var(--map-hike)"></i>Hikes</span>
+              <span><i style="background:var(--map-walk)"></i>Walks</span>
+              <span><i style="background:var(--map-ride)"></i>Rides</span>
             </div>`;
           L.DomEvent.disableClickPropagation(container);
           L.DomEvent.disableScrollPropagation(container);
@@ -255,11 +259,11 @@ class RouteExplorer(MacroElement):
             const byActivity = routeExplorerState.colorMode === "activity";
             const darkMap = routeExplorerState.mapTheme === "dark";
             route.halo.setStyle({
-              color: darkMap ? "#f4f7f0" : "#33006e",
+              color: darkMap ? routeExplorerColor("--map-halo-light") : routeExplorerColor("--map-halo-dark"),
               opacity: visible && routeExplorerState.heat ? (darkMap ? 0.070 : 0.10) : 0
             });
             route.core.setStyle({
-              color: byActivity ? routeExplorerColors[route.type] : "#ff006e",
+              color: byActivity ? routeExplorerColors[route.type] : routeExplorerColor("--map-run"),
               opacity: visible ? (byActivity ? 0.84 : 0.66) : 0,
               weight: byActivity ? 1.8 : 1.5
             });
@@ -301,6 +305,7 @@ class RouteExplorer(MacroElement):
         super().__init__()
         self._name = "RouteExplorer"
         self.routes = routes
+        self.theme_css = THEME_CSS
 
 
 ENABLED_HEATMAPS = [

@@ -6,6 +6,7 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci
 
 COPY web/ ./
+COPY src/activity_archive/theme.css /app/src/activity_archive/theme.css
 RUN npm run build
 
 

@@ -1,0 +1,54 @@
+:root {
+  /* Surfaces and text */
+  --bg: #0f1511;
+  --header-bg: #141b16;
+  --panel: #19201b;
+  --text: #eef4ef;
+  --muted: #9baaa0;
+  --label: #b7c2ba;
+  --line: #303a33;
+  --line-subtle: #263029;
+
+  /* Controls and feedback */
+  --accent: #8ee05d;
+  --accent-ink: #11200f;
+  --accent-wash: rgba(142, 224, 93, 0.06);
+  --pending: #d7f54a;
+  --error: #ffb2a4;
+  --error-wash: rgba(255, 178, 164, 0.06);
+
+  /* Activity log */
+  --activity-run: #62b0ff;
+  --activity-walk: #72df91;
+  --activity-hike: #f2c94c;
+  --activity-ride: #ff8b7b;
+
+  /* Running charts */
+  --level-0: #1c2720;
+  --level-1: #08713a;
+  --level-2: #15964a;
+  --level-3: #55d45f;
+  --level-4: #bde64b;
+  --level-5: #f2dc3f;
+  --chart-grid-line: #354139;
+  --chart-month-line: #59665e;
+  --chart-axis: #647168;
+  --grid-cell-border: rgba(238, 244, 239, 0.04);
+
+  /* Leaderboards */
+  --trophy-gold: #f2c75c;
+  --trophy-silver: #c7d0d8;
+  --trophy-bronze: #d99a6c;
+
+  /* Route overlays and map controls */
+  --map-run: #ff006e;
+  --map-hike: #65e572;
+  --map-walk: #2da8ff;
+  --map-ride: #ffd43b;
+  --map-halo-light: #f4f7f0;
+  --map-halo-dark: #33006e;
+  --map-control-bg: rgba(16, 23, 18, 0.94);
+  --map-control-border: rgba(190, 208, 195, 0.18);
+  --map-control-shadow: rgba(0, 0, 0, 0.34);
+  --map-control-text: #d8e1da;
+}

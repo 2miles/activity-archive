@@ -23,6 +23,7 @@ from pathlib import Path
 from activity_archive.activity import activity_start_local, activity_type
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, ACTIVITY_LOG_HTML_PATH
+from activity_archive.theme import THEME_CSS
 from activity_archive.units import meters_to_miles, safe_float, safe_int
 
 
@@ -178,20 +179,8 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Activity Log</title>
   <style>
-    :root {{
-      color-scheme: dark;
-      --bg: #0f1511;
-      --text: #eef4ef;
-      --muted: #9baaa0;
-      --label: #b7c2ba;
-      --line: #303a33;
-      --accent: #8ee05d;
-      --run: #62b0ff;
-      --walk: #72df91;
-      --hike: #f2c94c;
-      --ride: #ff8b7b;
-      --other: #b7c2ba;
-    }}
+{THEME_CSS}
+  :root {{ color-scheme: dark; }}
 
     * {{
       box-sizing: border-box;
@@ -304,7 +293,7 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
     .type-total,
     .type-badge {{
       display: inline-flex;
-      color: var(--other);
+      color: var(--label);
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.05em;
@@ -318,23 +307,23 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
     }}
 
     .type-run {{
-      color: var(--run);
+      color: var(--activity-run);
     }}
 
     .type-walk {{
-      color: var(--walk);
+      color: var(--activity-walk);
     }}
 
     .type-hike {{
-      color: var(--hike);
+      color: var(--activity-hike);
     }}
 
     .type-ride {{
-      color: var(--ride);
+      color: var(--activity-ride);
     }}
 
     .type-other {{
-      color: var(--other);
+      color: var(--label);
     }}
 
     .table-wrap {{
@@ -376,17 +365,33 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
 
     @media (hover: hover) and (pointer: fine) {{
       tbody tr:hover {{
-        background: rgba(142, 224, 93, 0.045);
+        background: var(--accent-wash);
       }}
     }}
 
     @media (max-width: 720px) {{
+      .month-section + .month-section {{
+        margin-top: 32px;
+      }}
+
       main {{
         padding: 22px 12px 36px;
       }}
 
       h1 {{
         font-size: 3rem;
+      }}
+
+      .month-heading h2 {{
+        font-size: 1.75rem;
+      }}
+
+      #embedded:target {{
+        padding-top: 14px;
+      }}
+
+      #embedded:target > .month-section:first-of-type {{
+        margin-top: 8px;
       }}
 
       .month-heading {{
@@ -405,10 +410,11 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
       }}
     }}
 
+    #embedded:target > header {{ display: none; }}
   </style>
 </head>
 <body>
-  <main>
+  <main id="embedded">
     <header>
       <h1>Activity <span>Log</span></h1>
     </header>
