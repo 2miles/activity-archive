@@ -81,7 +81,7 @@ button, input, textarea, select { font: inherit; }
   color: var(--text);
 }
 
-.report-nav a:hover,
+.report-nav a:active,
 .report-nav a:focus-visible {
   border-color: var(--muted);
 }
@@ -168,7 +168,7 @@ button, input, textarea, select { font: inherit; }
   transition: filter 120ms ease, transform 120ms ease;
 }
 
-.sync-button:hover:enabled { filter: brightness(1.08); transform: translateY(-1px); }
+.sync-button:active:enabled { filter: brightness(0.92); }
 .sync-button:disabled { cursor: not-allowed; opacity: 0.5; }
 
 .notice {
@@ -203,7 +203,7 @@ button, input, textarea, select { font: inherit; }
   transition: border-color 140ms ease, transform 140ms ease;
 }
 
-.artifact-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.artifact-card:active { border-color: var(--accent); }
 
 .text-exports-card {
   width: 100%;
@@ -319,8 +319,8 @@ button, input, textarea, select { font: inherit; }
   cursor: pointer;
 }
 
-.text-export-actions button:hover,
-.text-export-actions a:hover {
+.text-export-actions button:active,
+.text-export-actions a:active {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -337,7 +337,7 @@ button, input, textarea, select { font: inherit; }
 }
 
 .artifact-row:first-child { border-top: 1px solid var(--line); }
-.artifact-row:hover { color: var(--accent); }
+.artifact-row:active { color: var(--accent); }
 
 .artifact-row span:nth-child(2) {
   color: var(--muted);
@@ -376,4 +376,17 @@ button, input, textarea, select { font: inherit; }
   .label { font-size: 0.62rem; }
   .sync-stat strong { font-size: 0.92rem; }
   .artifact-preview { flex-basis: 112px; width: 112px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .report-nav a:hover { border-color: var(--muted); }
+  .sync-button:hover:enabled { filter: brightness(1.08); transform: translateY(-1px); }
+  .artifact-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .artifact-row:hover { color: var(--accent); }
+
+  .text-export-actions button:hover,
+  .text-export-actions a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }

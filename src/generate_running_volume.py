@@ -475,9 +475,11 @@ def render_html(
       transition: filter 120ms ease, opacity 120ms ease;
     }}
 
-    .daily-bar:hover {{
-      filter: saturate(1.15) brightness(0.92);
-      opacity: 1;
+    @media (hover: hover) and (pointer: fine) {{
+      .daily-bar:hover {{
+        filter: saturate(1.15) brightness(0.92);
+        opacity: 1;
+      }}
     }}
 
     .empty-state {{

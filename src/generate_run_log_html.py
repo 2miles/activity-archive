@@ -298,8 +298,10 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
       border-bottom-color: transparent;
     }}
 
-    tbody tr:hover {{
-      background: rgba(142, 224, 93, 0.045);
+    @media (hover: hover) and (pointer: fine) {{
+      tbody tr:hover {{
+        background: rgba(142, 224, 93, 0.045);
+      }}
     }}
 
     @media (max-width: 720px) {{
