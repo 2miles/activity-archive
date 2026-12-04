@@ -6,6 +6,7 @@ const FEATURED_PATHS = [
   'heatmaps/running_distance_grid.html',
   'reports/activity_log.html',
   'heatmaps/map.html',
+  'reports/personal_bests.html',
 ];
 
 const TEXT_EXPORTS = [
@@ -19,7 +20,9 @@ const FEATURED_LABELS = {
   'reports/runs_log.html': 'Running Log',
   'reports/running_volume.html': 'Running Graph',
   'heatmaps/running_distance_grid.html': 'Running Grid',
+  'reports/activity_log.html': 'Activity Log',
   'heatmaps/map.html': 'Activity Maps',
+  'reports/personal_bests.html': 'Personal Bests',
 };
 
 const HIDDEN_OUTPUT_PREFIXES = ['maps/', 'thumbnails/'];
@@ -114,19 +117,18 @@ const RunningLogPreview = () => {
 
   return (
     <svg className="artifact-preview" viewBox="0 0 132 84" aria-hidden="true">
-      <rect className="preview-surface" x="1" y="1" width="130" height="82" rx="12" />
-      <line x1="10" y1="12" x2="122" y2="12" stroke="#8ee05d" strokeWidth="1" />
-      <rect x="10" y="19" width="9" height="2" rx="1" fill="#b7c2ba" />
-      <rect x="53" y="19" width="10" height="2" rx="1" fill="#b7c2ba" />
-      <rect x="84" y="19" width="9" height="2" rx="1" fill="#b7c2ba" />
-      <rect x="110" y="19" width="10" height="2" rx="1" fill="#b7c2ba" />
+      <line x1="10" y1="12" x2="122" y2="12" stroke="var(--accent)" strokeWidth="1" />
+      <rect x="10" y="19" width="9" height="2" rx="1" fill="var(--label)" />
+      <rect x="53" y="19" width="10" height="2" rx="1" fill="var(--label)" />
+      <rect x="84" y="19" width="9" height="2" rx="1" fill="var(--label)" />
+      <rect x="110" y="19" width="10" height="2" rx="1" fill="var(--label)" />
       {rows.map((y, index) => (
         <g key={y}>
-          <line x1="10" y1={y + 5} x2="122" y2={y + 5} stroke="#303a33" strokeWidth="1" />
-          <rect x="10" y={y} width={15 + index * 2} height="2.5" rx="1" fill="#eef4ef" />
-          <rect x="54" y={y} width="8" height="2.5" rx="1" fill="#eef4ef" />
-          <rect x="83" y={y} width="13" height="2.5" rx="1" fill="#eef4ef" />
-          <rect x="109" y={y} width="11" height="2.5" rx="1" fill="#eef4ef" />
+          <line x1="10" y1={y + 5} x2="122" y2={y + 5} stroke="var(--line)" strokeWidth="1" />
+          <rect x="10" y={y} width={15 + index * 2} height="2.5" rx="1" fill="var(--text)" />
+          <rect x="54" y={y} width="8" height="2.5" rx="1" fill="var(--text)" />
+          <rect x="83" y={y} width="13" height="2.5" rx="1" fill="var(--text)" />
+          <rect x="109" y={y} width="11" height="2.5" rx="1" fill="var(--text)" />
         </g>
       ))}
     </svg>
@@ -135,27 +137,26 @@ const RunningLogPreview = () => {
 
 const ActivityLogPreview = () => {
   const rows = [
-    [29, '#72df91'],
-    [42, '#62b0ff'],
-    [55, '#ff8b7b'],
-    [68, '#f2c94c'],
+    [29, 'var(--activity-walk)'],
+    [42, 'var(--activity-run)'],
+    [55, 'var(--activity-ride)'],
+    [68, 'var(--activity-hike)'],
   ];
 
   return (
     <svg className="artifact-preview" viewBox="0 0 132 84" aria-hidden="true">
-      <rect className="preview-surface" x="1" y="1" width="130" height="82" rx="12" />
-      <line x1="10" y1="12" x2="122" y2="12" stroke="#8ee05d" strokeWidth="1" />
-      <rect x="10" y="19" width="9" height="2" rx="1" fill="#b7c2ba" />
-      <rect x="42" y="19" width="9" height="2" rx="1" fill="#b7c2ba" />
-      <rect x="82" y="19" width="10" height="2" rx="1" fill="#b7c2ba" />
-      <rect x="109" y="19" width="11" height="2" rx="1" fill="#b7c2ba" />
+      <line x1="10" y1="12" x2="122" y2="12" stroke="var(--accent)" strokeWidth="1" />
+      <rect x="10" y="19" width="9" height="2" rx="1" fill="var(--label)" />
+      <rect x="42" y="19" width="9" height="2" rx="1" fill="var(--label)" />
+      <rect x="82" y="19" width="10" height="2" rx="1" fill="var(--label)" />
+      <rect x="109" y="19" width="11" height="2" rx="1" fill="var(--label)" />
       {rows.map(([y, typeColor], index) => (
         <g key={y}>
-          <line x1="10" y1={y + 5} x2="122" y2={y + 5} stroke="#303a33" strokeWidth="1" />
-          <rect x="10" y={y} width={14 + index * 2} height="2.5" rx="1" fill="#eef4ef" />
+          <line x1="10" y1={y + 5} x2="122" y2={y + 5} stroke="var(--line)" strokeWidth="1" />
+          <rect x="10" y={y} width={14 + index * 2} height="2.5" rx="1" fill="var(--text)" />
           <rect x="42" y={y} width="17" height="2.5" rx="1" fill={typeColor} />
-          <rect x="83" y={y} width="8" height="2.5" rx="1" fill="#eef4ef" />
-          <rect x="108" y={y} width="12" height="2.5" rx="1" fill="#eef4ef" />
+          <rect x="83" y={y} width="8" height="2.5" rx="1" fill="var(--text)" />
+          <rect x="108" y={y} width="12" height="2.5" rx="1" fill="var(--text)" />
         </g>
       ))}
     </svg>
@@ -164,17 +165,16 @@ const ActivityLogPreview = () => {
 
 const CalendarPreview = () => {
   const fills = [
-    '#1c2720',
-    '#08713a',
-    '#15964a',
-    '#55d45f',
-    '#bde64b',
-    '#f2dc3f',
+    'var(--level-0)',
+    'var(--level-1)',
+    'var(--level-2)',
+    'var(--level-3)',
+    'var(--level-4)',
+    'var(--level-5)',
   ];
 
   return (
     <svg className="artifact-preview" viewBox="0 0 132 84" aria-hidden="true">
-      <rect className="preview-surface" x="1" y="1" width="130" height="82" rx="12" />
       {Array.from({ length: 7 }).map((_, row) =>
         Array.from({ length: 12 }).map((__, col) => {
           const value = (row * 3 + col * 5 + (col > 7 ? 2 : 0)) % fills.length;
@@ -202,18 +202,17 @@ const VolumePreview = () => {
     <svg className="artifact-preview" viewBox="0 0 132 84" aria-hidden="true">
       <defs>
         <linearGradient id="volume-preview-gradient" x1="0" y1="74" x2="0" y2="16" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#08713a" />
-          <stop offset="50%" stopColor="#55d45f" />
-          <stop offset="100%" stopColor="#f2dc3f" />
+          <stop offset="0%" stopColor="var(--level-1)" />
+          <stop offset="50%" stopColor="var(--level-3)" />
+          <stop offset="100%" stopColor="var(--level-5)" />
         </linearGradient>
       </defs>
-      <rect className="preview-surface" x="1" y="1" width="130" height="82" rx="12" />
-      <line x1="10" y1="12" x2="122" y2="12" stroke="#8ee05d" strokeWidth="1" />
+      <line x1="10" y1="12" x2="122" y2="12" stroke="var(--accent)" strokeWidth="1" />
       {[22, 39, 56, 74].map((y) => (
-        <line key={y} x1="14" y1={y} x2="122" y2={y} stroke="#354139" strokeWidth="1" />
+        <line key={y} x1="14" y1={y} x2="122" y2={y} stroke="var(--chart-grid-line)" strokeWidth="1" />
       ))}
       {[41, 68, 95].map((x) => (
-        <line key={x} x1={x} y1="16" x2={x} y2="74" stroke="#59665e" strokeWidth="1" opacity="0.82" />
+        <line key={x} x1={x} y1="16" x2={x} y2="74" stroke="var(--chart-month-line)" strokeWidth="1" opacity="0.82" />
       ))}
       {bars.map((height, index) => (
         <rect
@@ -246,15 +245,14 @@ const RoutesPreview = ({ variant = 'original' }) => {
 
   return (
     <svg className="artifact-preview route-preview" viewBox="0 0 132 84" aria-hidden="true">
-      <rect className="preview-surface" x="1" y="1" width="130" height="82" rx="12" />
       {routes.map((route) =>
         isGlow ? (
           <g key={route}>
-            <path d={route} fill="none" stroke="#33006E" strokeWidth="6" strokeLinecap="round" opacity="0.1" />
-            <path d={route} fill="none" stroke="#FF006E" strokeWidth="1.5" strokeLinecap="round" opacity="0.66" />
+            <path d={route} fill="none" stroke="var(--map-halo-dark)" strokeWidth="6" strokeLinecap="round" opacity="0.1" />
+            <path d={route} fill="none" stroke="var(--map-run)" strokeWidth="1.5" strokeLinecap="round" opacity="0.66" />
           </g>
         ) : (
-          <path key={route} d={route} fill="none" stroke="#FF006E" strokeWidth="1.5" strokeLinecap="round" opacity="1" />
+          <path key={route} d={route} fill="none" stroke="var(--map-run)" strokeWidth="1.5" strokeLinecap="round" opacity="1" />
         ),
       )}
     </svg>
@@ -264,15 +262,29 @@ const RoutesPreview = ({ variant = 'original' }) => {
 const TextExportsPreview = () => {
   return (
     <svg className="artifact-preview" viewBox="0 0 132 84" aria-hidden="true">
-      <rect className="preview-surface" x="1" y="1" width="130" height="82" rx="12" />
-      <path d="M37 17h48l12 12v40H37z" fill="none" stroke="#657168" strokeWidth="1.5" />
-      <path d="M85 17v12h12" fill="none" stroke="#657168" strokeWidth="1.5" />
-      <rect x="47" y="37" width="38" height="3" rx="1.5" fill="#eef4ef" />
-      <rect x="47" y="47" width="30" height="3" rx="1.5" fill="#b7c2ba" />
-      <rect x="47" y="57" width="35" height="3" rx="1.5" fill="#b7c2ba" />
+      <path d="M37 17h48l12 12v40H37z" fill="none" stroke="var(--chart-axis)" strokeWidth="1.5" />
+      <path d="M85 17v12h12" fill="none" stroke="var(--chart-axis)" strokeWidth="1.5" />
+      <rect x="47" y="37" width="38" height="3" rx="1.5" fill="var(--text)" />
+      <rect x="47" y="47" width="30" height="3" rx="1.5" fill="var(--label)" />
+      <rect x="47" y="57" width="35" height="3" rx="1.5" fill="var(--label)" />
     </svg>
   );
 };
+
+const TrophyPreview = () => (
+  <svg className="artifact-preview" viewBox="0 0 132 84" aria-hidden="true">
+    <path
+      d="M48 27H36v5c0 11 7 17 17 17m31-22h12v5c0 11-7 17-17 17M66 56v11m-15 0h30"
+      fill="none"
+      stroke="var(--accent)"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path d="M48 20h36v16c0 11-8 20-18 20s-18-9-18-20z" fill="var(--accent)" />
+    <path d="m66 26 2.5 5.5 6 .7-4.5 4 1.3 6-5.3-3-5.3 3 1.3-6-4.5-4 6-.7z" fill="var(--panel)" />
+  </svg>
+);
 
 const ArtifactPreview = ({ path }) => {
   if (path === 'reports/runs_log.html') {
@@ -291,20 +303,21 @@ const ArtifactPreview = ({ path }) => {
     return <RoutesPreview variant="glow" />;
   }
 
+  if (path === 'reports/personal_bests.html') {
+    return <TrophyPreview />;
+  }
+
   return null;
 };
 
-const ArtifactCard = ({ artifact }) => {
+function ReportIndexLink({ artifact }) {
   return (
-    <a
-      className="artifact-card"
-      href={reportHref(artifact)}
-    >
-      <h3>{artifact.label}</h3>
+    <a className="report-index-row" href={reportHref(artifact)}>
+      <span>{artifact.label}</span>
       <ArtifactPreview path={artifact.path} />
     </a>
   );
-};
+}
 
 function reportHref(artifact) {
   return `/?${new URLSearchParams({ report: artifact.path })}`;
@@ -321,7 +334,7 @@ function hideEmbeddedReportTitle(event) {
 }
 
 function ReportView({ path }) {
-  const isRunningLog = path === 'reports/runs_log.html';
+  const hasEmbeddedTitle = Object.hasOwn(FEATURED_LABELS, path) && path !== 'heatmaps/map.html';
   const segments = path.split('/');
   const filename = segments.at(-1);
   const isReport =
@@ -349,30 +362,29 @@ function ReportView({ path }) {
         <iframe
           className="report-frame"
           title={title}
-          src={`/derived/${segments.map(encodeURIComponent).join('/')}${isRunningLog ? '#embedded' : ''}`}
-          onLoad={Object.hasOwn(FEATURED_LABELS, path) ? hideEmbeddedReportTitle : undefined}
+          src={`/derived/${segments.map(encodeURIComponent).join('/')}${hasEmbeddedTitle ? '#embedded' : ''}`}
+          onLoad={hasEmbeddedTitle ? hideEmbeddedReportTitle : undefined}
         />
       ) : <p>Report unavailable.</p>}
     </main>
   );
 }
 
-const TextExportsCard = ({ expanded, onToggle }) => (
+const TextExportsToggle = ({ expanded, onToggle }) => (
   <button
-    className="artifact-card text-exports-card"
+    className="report-index-row text-exports-toggle"
     type="button"
     aria-expanded={expanded}
     aria-controls="text-exports-panel"
     onClick={onToggle}
   >
-    <div className="text-exports-title">
-      <h3>Text Exports</h3>
-      <span>
-        {expanded ? 'Hide files' : 'Show files'}
-        <i aria-hidden="true">⌄</i>
-      </span>
-    </div>
-    <TextExportsPreview />
+    <span>Text Exports</span>
+    <span className="text-exports-indicator" aria-hidden="true">
+      <TextExportsPreview />
+      <svg className="report-index-icon" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </span>
   </button>
 );
 
@@ -508,85 +520,89 @@ const Dashboard = () => {
     : 'Loading';
 
   return (
-    <main className="page-shell">
-      <section className="hero-panel">
+    <main>
+      <header className="dashboard-header">
         <div className="hero-copy">
           <h1>Activity <span>Archive</span></h1>
         </div>
+      </header>
 
-        <div className="sync-panel">
-          <div className="sync-stat">
-            <span className="label">Connection</span>
-            <strong>{health === 'ok' ? 'Connected' : 'Unavailable'}</strong>
-          </div>
+      <div className="page-shell">
+        <section className="hero-panel">
+          <div className="sync-panel">
+            <div className="sync-stat">
+              <span className="label">Connection</span>
+              <strong>{health === 'ok' ? 'Connected' : 'Unavailable'}</strong>
+            </div>
 
-          <div className="sync-stat">
-            <span className="label">Status</span>
-            <strong className={`sync-state ${syncState || ''}`}>
-              {syncStateLabel}
-            </strong>
-          </div>
+            <div className="sync-stat">
+              <span className="label">Status</span>
+              <strong className={`sync-state ${syncState || ''}`}>
+                {syncStateLabel}
+              </strong>
+            </div>
 
-          <div className="sync-stat">
-            <span className="label">Last sync</span>
-            <strong>{formatDateTime(syncStatus?.last_success_at)}</strong>
-          </div>
+            <div className="sync-stat">
+              <span className="label">Last sync</span>
+              <strong>{formatDateTime(syncStatus?.last_success_at)}</strong>
+            </div>
 
-          <button
-            className="sync-button"
-            type="button"
-            onClick={handleSync}
-            disabled={syncSubmitting || syncStatus?.running || health !== 'ok'}
-          >
-            {syncSubmitting
-              ? 'Starting...'
-              : syncStatus?.running
-                ? 'Sync Running'
-                : 'Run Sync'}
-          </button>
+            <button
+              className="sync-button"
+              type="button"
+              onClick={handleSync}
+              disabled={syncSubmitting || syncStatus?.running || health !== 'ok'}
+            >
+              {syncSubmitting
+                ? 'Starting...'
+                : syncStatus?.running
+                  ? 'Sync Running'
+                  : 'Run Sync'}
+            </button>
 
-          {syncMessage ? <p className="notice success">{syncMessage}</p> : null}
-          {errorMessage ? <p className="notice error">{errorMessage}</p> : null}
-        </div>
-      </section>
-
-      <section className="artifact-section" aria-label="Featured outputs">
-        <div className="artifact-grid">
-          {featured.map((artifact) => (
-            <ArtifactCard key={artifact.path} artifact={artifact} />
-          ))}
-          <TextExportsCard
-            expanded={exportsOpen}
-            onToggle={() => setExportsOpen((open) => !open)}
-          />
-        </div>
-        {exportsOpen ? (
-          <TextExportsPanel
-            artifacts={exports}
-            copyStatus={copyStatus}
-            onCopy={handleCopyExport}
-          />
-        ) : null}
-      </section>
-
-      {remaining.length ? (
-        <section className="artifact-section" aria-label="Additional outputs">
-          <div className="artifact-list">
-            {remaining.map((artifact) => (
-              <a
-                key={artifact.path}
-                className="artifact-row"
-                href={artifact.kind === 'html' ? reportHref(artifact) : artifact.url}
-                target={artifact.kind === 'html' ? undefined : '_blank'}
-                rel="noreferrer"
-              >
-                <span>{artifact.label}</span>
-                <span>{artifact.kind}</span>
-              </a>
-            ))}
+            {syncMessage ? <p className="notice success">{syncMessage}</p> : null}
+            {errorMessage ? <p className="notice error">{errorMessage}</p> : null}
           </div>
         </section>
-      ) : null}
+
+        <section className="artifact-section" aria-label="Featured outputs">
+          <div className="report-index">
+            {featured.map((artifact) => (
+              <ReportIndexLink key={artifact.path} artifact={artifact} />
+            ))}
+            <TextExportsToggle
+              expanded={exportsOpen}
+              onToggle={() => setExportsOpen((open) => !open)}
+            />
+          </div>
+          {exportsOpen ? (
+            <TextExportsPanel
+              artifacts={exports}
+              copyStatus={copyStatus}
+              onCopy={handleCopyExport}
+            />
+          ) : null}
+        </section>
+
+        {remaining.length ? (
+          <section className="artifact-section" aria-label="Additional outputs">
+            <div className="artifact-list">
+              {remaining.map((artifact) => (
+                <a
+                  key={artifact.path}
+                  className="artifact-row"
+                  href={artifact.kind === 'html' ? reportHref(artifact) : artifact.url}
+                  target={artifact.kind === 'html' ? undefined : '_blank'}
+                  rel="noreferrer"
+                >
+                  <span>{artifact.label}</span>
+                  <span>{artifact.kind}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </div>
     </main>
   );
 };
