@@ -176,6 +176,14 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
       margin-bottom: 36px;
     }}
 
+    #embedded:target {{
+      padding-top: 0;
+    }}
+
+    #embedded:target > header {{
+      display: none;
+    }}
+
     h1,
     h2 {{
       margin: 0;
@@ -327,7 +335,7 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
   </style>
 </head>
 <body>
-  <main>
+  <main id="embedded">
     <header>
       <h1>Running <span>Log</span></h1>
     </header>

@@ -298,15 +298,64 @@ const ArtifactCard = ({ artifact }) => {
   return (
     <a
       className="artifact-card"
-      href={artifact.url}
-      target="_blank"
-      rel="noreferrer"
+      href={reportHref(artifact)}
     >
       <h3>{artifact.label}</h3>
       <ArtifactPreview path={artifact.path} />
     </a>
   );
 };
+
+function reportHref(artifact) {
+  return `/?${new URLSearchParams({ report: artifact.path })}`;
+}
+
+function hideEmbeddedReportTitle(event) {
+  const report = event.currentTarget.contentDocument;
+  const heading = report?.querySelector('main > header > h1');
+  if (heading) {
+    const header = heading.parentElement;
+    const titleOnly = header.childElementCount === 1;
+    (titleOnly ? header : heading).hidden = true;
+  }
+}
+
+function ReportView({ path }) {
+  const isRunningLog = path === 'reports/runs_log.html';
+  const segments = path.split('/');
+  const filename = segments.at(-1);
+  const isReport =
+    /\.html?$/i.test(filename) &&
+    segments.every((segment) => segment && segment !== '.' && segment !== '..');
+  const title = FEATURED_LABELS[path] ||
+    filename.replace(/\.html?$/i, '').replace(/[_-]/g, ' ');
+  const titleBreak = title.lastIndexOf(' ');
+
+  return (
+    <main className="report-view">
+      <div className="report-bar">
+        <nav className="report-nav" aria-label="Report navigation">
+          <a href="/" aria-label="Back to dashboard" title="Back to dashboard">
+            <span className="archive-mark" aria-hidden="true">A<em>A</em></span>
+          </a>
+          {isReport && (
+            <h1 className="report-title">
+              {titleBreak < 0 ? title : <>{title.slice(0, titleBreak)} <em>{title.slice(titleBreak + 1)}</em></>}
+            </h1>
+          )}
+        </nav>
+      </div>
+      {isReport ? (
+        <iframe
+          className="report-frame"
+          title={title}
+          src={`/derived/${segments.map(encodeURIComponent).join('/')}${isRunningLog ? '#embedded' : ''}`}
+          onLoad={Object.hasOwn(FEATURED_LABELS, path) ? hideEmbeddedReportTitle : undefined}
+        />
+      ) : <p>Report unavailable.</p>}
+    </main>
+  );
+}
 
 const TextExportsCard = ({ expanded, onToggle }) => (
   <button
@@ -346,7 +395,7 @@ const TextExportsPanel = ({ artifacts, copyStatus, onCopy }) => (
   </div>
 );
 
-const App = () => {
+const Dashboard = () => {
   const [health, setHealth] = useState('loading');
   const [syncStatus, setSyncStatus] = useState(null);
   const [artifacts, setArtifacts] = useState([]);
@@ -527,8 +576,8 @@ const App = () => {
               <a
                 key={artifact.path}
                 className="artifact-row"
-                href={artifact.url}
-                target="_blank"
+                href={artifact.kind === 'html' ? reportHref(artifact) : artifact.url}
+                target={artifact.kind === 'html' ? undefined : '_blank'}
                 rel="noreferrer"
               >
                 <span>{artifact.label}</span>
@@ -541,5 +590,10 @@ const App = () => {
     </main>
   );
 };
+
+function App() {
+  const report = new URLSearchParams(window.location.search).get('report');
+  return report === null ? <Dashboard /> : <ReportView path={report} />;
+}
 
 export default App;
