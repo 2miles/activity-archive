@@ -20,10 +20,10 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
-from activity_archive.activity import activity_start_local, activity_type
+from activity_archive.activity import activity_detail_link, activity_id, activity_start_local, activity_thumbnail, activity_type
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, ACTIVITY_LOG_HTML_PATH
-from activity_archive.theme import THEME_CSS
+from activity_archive.theme import DATE_HEADING_SIZE, EMBEDDED_REPORT_SPACING_CSS, ACTIVITY_ROW_LINK_CSS, ROUTE_THUMBNAIL_CSS, THEME_CSS
 from activity_archive.units import meters_to_miles, safe_float, safe_int
 
 
@@ -54,6 +54,7 @@ class ActivityRow:
     type_name: str
     dist_mi: float
     moving_minutes: int
+    id_value: str | None = None
 
 
 def load_activities_by_month(activities_dir: Path) -> dict[tuple[int, int], list[ActivityRow]]:
@@ -77,6 +78,7 @@ def load_activities_by_month(activities_dir: Path) -> dict[tuple[int, int], list
                 type_name=activity_type(activity) or "Activity",
                 dist_mi=meters_to_miles(meters),
                 moving_minutes=round(moving_seconds / 60),
+                id_value=activity_id(activity),
             )
         )
 
@@ -120,7 +122,7 @@ def render_month_section(year: int, month: int, activities: list[ActivityRow]) -
         rows.append(
             f"""
             <tr>
-              <td>{escape(day)}</td>
+              <td>{activity_detail_link(row.id_value, day)}</td>
               <td>
                 <span class="type-badge {escape(type_class(row.type_name))}">
                   {escape(row.type_name)}
@@ -128,6 +130,7 @@ def render_month_section(year: int, month: int, activities: list[ActivityRow]) -
               </td>
               <td>{row.dist_mi:.2f}</td>
               <td>{row.moving_minutes} min</td>
+              <td class="map-column">{activity_thumbnail(row.id_value)}</td>
             </tr>"""
         )
 
@@ -154,6 +157,7 @@ def render_month_section(year: int, month: int, activities: list[ActivityRow]) -
               <th>Type</th>
               <th>Miles</th>
               <th>Time</th>
+              <th class="map-column">Map</th>
             </tr>
           </thead>
           <tbody>
@@ -180,6 +184,7 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
   <title>Activity Log</title>
   <style>
 {THEME_CSS}
+{ACTIVITY_ROW_LINK_CSS}
   :root {{ color-scheme: dark; }}
 
     * {{
@@ -222,7 +227,7 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
     }}
 
     h2 {{
-      font-size: 2.25rem;
+      font-size: {DATE_HEADING_SIZE};
       font-weight: 800;
       line-height: 1;
       letter-spacing: -0.035em;
@@ -382,18 +387,6 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
         font-size: 3rem;
       }}
 
-      .month-heading h2 {{
-        font-size: 1.75rem;
-      }}
-
-      #embedded:target {{
-        padding-top: 14px;
-      }}
-
-      #embedded:target > .month-section:first-of-type {{
-        margin-top: 8px;
-      }}
-
       .month-heading {{
         display: block;
       }}
@@ -411,6 +404,8 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
     }}
 
     #embedded:target > header {{ display: none; }}
+{EMBEDDED_REPORT_SPACING_CSS}
+{ROUTE_THUMBNAIL_CSS}
   </style>
 </head>
 <body>

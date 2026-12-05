@@ -2,11 +2,36 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from html import escape
 from typing import Any, Optional
+
+from activity_archive.paths import ACTIVITY_DETAILS_DIR, THUMBNAILS_DIR
 
 ROOT_RE = re.compile(r"root='([^']+)'")
 
 RUN_TYPES = {"Run", "TrailRun", "VirtualRun"}
+
+
+def activity_id(activity: dict) -> str | None:
+    value = str(activity.get("id", ""))
+    return value if value.isascii() and value.isdecimal() else None
+
+
+def activity_detail_link(id_value: str | None, label: str) -> str:
+    text = escape(label)
+    if id_value is None:
+        return text
+    href = f"../{ACTIVITY_DETAILS_DIR.name}/{id_value}.html"
+    return f'<a class="activity-detail-link" href="{href}" target="_top">{text}</a>'
+
+
+def activity_thumbnail(id_value: str | None) -> str:
+    if id_value is None or not (THUMBNAILS_DIR / f"{id_value}.png").is_file():
+        return ""
+    return (
+        f'<img class="route-thumbnail" src="../{THUMBNAILS_DIR.name}/{id_value}.png" '
+        'width="38" height="38" alt="" loading="lazy">'
+    )
 
 
 def is_run(activity: dict) -> bool:

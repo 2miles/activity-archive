@@ -12,7 +12,7 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from activity_archive.paths import DERIVED_DIR, PROJECT_ROOT
+from activity_archive.paths import ACTIVITY_DETAILS_DIR, DERIVED_DIR, PROJECT_ROOT
 from server.sync_manager import SyncManager
 
 WEB_DIR = PROJECT_ROOT / "web"
@@ -86,6 +86,8 @@ def iter_artifacts(include_images: bool = False) -> list[Artifact]:
     artifacts: list[Artifact] = []
 
     for path in sorted(DERIVED_DIR.rglob("*")):
+        if path.is_relative_to(ACTIVITY_DETAILS_DIR):
+            continue
         if not path.is_file() or is_support_file(path):
             continue
 

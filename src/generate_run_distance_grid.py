@@ -22,7 +22,7 @@ from pathlib import Path
 from activity_archive.activity import activity_start_local, is_run
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, RUN_DISTANCE_GRID_PATH
-from activity_archive.theme import THEME_CSS
+from activity_archive.theme import DATE_HEADING_SIZE, EMBEDDED_REPORT_SPACING_CSS, THEME_CSS
 from activity_archive.units import meters_to_miles, safe_float
 
 
@@ -246,7 +246,7 @@ def render_html(daily_miles: dict[date, float]) -> str:
 
     h2 {{
       margin: 0;
-      font-size: 2.25rem;
+      font-size: {DATE_HEADING_SIZE};
       font-weight: 800;
       line-height: 1;
       letter-spacing: -0.035em;
@@ -382,6 +382,7 @@ def render_html(daily_miles: dict[date, float]) -> str:
       }}
     }}
     #embedded:target > header > h1 {{ display: none; }}
+{EMBEDDED_REPORT_SPACING_CSS}
     #embedded:target > .hero {{ margin-bottom: 16px; }}
   </style>
 </head>

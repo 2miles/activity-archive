@@ -20,10 +20,10 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
-from activity_archive.activity import is_run, parse_iso_datetime
+from activity_archive.activity import activity_detail_link, activity_id, activity_thumbnail, is_run, parse_iso_datetime
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, RUNS_LOG_HTML_PATH
-from activity_archive.theme import THEME_CSS
+from activity_archive.theme import DATE_HEADING_SIZE, EMBEDDED_REPORT_SPACING_CSS, ACTIVITY_ROW_LINK_CSS, ROUTE_THUMBNAIL_CSS, THEME_CSS
 from activity_archive.units import (
     meters_to_miles,
     pace_mmss,
@@ -40,6 +40,7 @@ class RunRow:
     dist_mi: float
     pace_mmss: str
     moving_seconds: int
+    id_value: str | None = None
 
 
 def load_runs_by_month(activities_dir: Path) -> dict[tuple[int, int], list[RunRow]]:
@@ -69,6 +70,7 @@ def load_runs_by_month(activities_dir: Path) -> dict[tuple[int, int], list[RunRo
                 dist_mi=dist_mi,
                 pace_mmss=pace_mmss(dist_mi, moving_seconds),
                 moving_seconds=moving_seconds,
+                id_value=activity_id(activity),
             )
         )
 
@@ -94,10 +96,11 @@ def render_month_section(year: int, month: int, runs: list[RunRow]) -> str:
         rows.append(
             f"""
             <tr>
-              <td>{escape(day)}</td>
+              <td>{activity_detail_link(rr.id_value, day)}</td>
               <td>{rr.dist_mi:.2f}</td>
               <td>{escape(seconds_to_hhmmss(rr.moving_seconds))}</td>
               <td>{escape(pace)}</td>
+              <td class="map-column">{activity_thumbnail(rr.id_value)}</td>
             </tr>"""
         )
 
@@ -120,6 +123,7 @@ def render_month_section(year: int, month: int, runs: list[RunRow]) -> str:
               <th>Miles</th>
               <th>Time</th>
               <th>Pace</th>
+              <th class="map-column">Map</th>
             </tr>
           </thead>
           <tbody>
@@ -146,6 +150,7 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
   <title>Running Log</title>
   <style>
 {THEME_CSS}
+{ACTIVITY_ROW_LINK_CSS}
   :root {{ color-scheme: dark; }}
 
     * {{
@@ -170,13 +175,8 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
       margin-bottom: 36px;
     }}
 
-    #embedded:target {{
-      padding-top: 0;
-    }}
-
-    #embedded:target > header {{
-      display: none;
-    }}
+{EMBEDDED_REPORT_SPACING_CSS}
+    #embedded:target > header {{ display: none; }}
 
     h1,
     h2 {{
@@ -196,7 +196,7 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
     }}
 
     h2 {{
-      font-size: 2.25rem;
+      font-size: {DATE_HEADING_SIZE};
       font-weight: 800;
       line-height: 1;
       letter-spacing: -0.035em;
@@ -332,6 +332,7 @@ def render_html(runs_by_month: dict[tuple[int, int], list[RunRow]]) -> str:
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }}
     }}
+{ROUTE_THUMBNAIL_CSS}
   </style>
 </head>
 <body>

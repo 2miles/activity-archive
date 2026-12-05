@@ -1,12 +1,11 @@
 """Build an all-time personal bests report from archived Strava activities."""
 
-from html import escape
 from math import isfinite
 
-from activity_archive.activity import activity_start_local, activity_type, is_run
+from activity_archive.activity import activity_detail_link, activity_id, activity_start_local, activity_type, is_run
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, PERSONAL_BESTS_HTML_PATH
-from activity_archive.theme import THEME_CSS
+from activity_archive.theme import EMBEDDED_REPORT_SPACING_CSS, ACTIVITY_ROW_LINK_CSS, THEME_CSS
 from activity_archive.units import (
     meters_to_feet,
     meters_to_miles,
@@ -90,7 +89,7 @@ def rank_cell(rank):
 def ranked_table(label, result_label, records, formatter):
     rows = []
     for rank, (value, activity) in enumerate(records, start=1):
-        name = escape(str(activity.get("name") or "Untitled activity"))
+        name = activity_detail_link(activity_id(activity), str(activity.get("name") or "Untitled activity"))
         started = activity_start_local(activity)
         date = started.strftime("%b %d, %Y") if started else "—"
         amount, unit = formatter(value)
@@ -155,6 +154,7 @@ def render_report(activities):
 <title>Personal Bests</title>
 <style>
 {THEME_CSS}
+{ACTIVITY_ROW_LINK_CSS}
   :root {{ color-scheme: dark; }}
   * {{ box-sizing: border-box; }}
   body {{
@@ -226,6 +226,7 @@ def render_report(activities):
     th, td {{ padding-inline: 5px; }}
   }}
   #embedded:target > header {{ display: none; }}
+{EMBEDDED_REPORT_SPACING_CSS}
 </style>
 </head>
 <body>

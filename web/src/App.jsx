@@ -25,7 +25,7 @@ const FEATURED_LABELS = {
   'reports/personal_bests.html': 'Personal Bests',
 };
 
-const HIDDEN_OUTPUT_PREFIXES = ['maps/', 'thumbnails/'];
+const HIDDEN_OUTPUT_PREFIXES = ['activity-details/', 'maps/', 'thumbnails/'];
 const HIDDEN_OUTPUT_FILES = new Set(['README.md', '.DS_Store']);
 const HIDDEN_OUTPUT_SEGMENTS = new Set(['@synoresource', '@eadir']);
 
