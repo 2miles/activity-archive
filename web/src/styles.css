@@ -41,14 +41,16 @@ button, input, textarea, select { font: inherit; }
 
 .report-bar::after,
 .dashboard-header::after {
+  --dither-dot: color-mix(in srgb, var(--line), var(--accent) 15%);
+  --dither-dot-subtle: color-mix(in srgb, var(--line-subtle), var(--accent) 15%);
   content: "";
   display: block;
   height: 12px;
   pointer-events: none;
   background:
     linear-gradient(to bottom, transparent 55%, var(--bg)),
-    radial-gradient(circle at 1px 1px, var(--line) 0.85px, transparent 1.05px) 0 0 / 4px 4px,
-    radial-gradient(circle at 3px 3px, var(--line-subtle) 0.85px, transparent 1.05px) 0 0 / 4px 4px,
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--dither-dot) 75%, transparent) 0.85px, transparent 1.05px) 0 0 / 4px 4px,
+    radial-gradient(circle at 3px 3px, color-mix(in srgb, var(--dither-dot-subtle) 75%, transparent) 0.85px, transparent 1.05px) 0 0 / 4px 4px,
     linear-gradient(to bottom, var(--header-bg), var(--bg));
   mask-image: linear-gradient(to bottom, transparent, #000 40%);
 }
@@ -166,7 +168,6 @@ button, input, textarea, select { font: inherit; }
   gap: 24px;
   align-items: center;
   padding: 20px 0 18px;
-  border-bottom: 1px solid var(--line);
 }
 
 .sync-stat strong {
@@ -186,6 +187,12 @@ button, input, textarea, select { font: inherit; }
   border: 0;
   border-radius: 6px;
   background: var(--accent);
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--accent), var(--level-3) 28%),
+    var(--accent) 55%,
+    color-mix(in srgb, var(--accent), var(--level-5) 50%)
+  );
   color: var(--accent-ink);
   font-weight: 800;
   cursor: pointer;
@@ -216,13 +223,13 @@ button, input, textarea, select { font: inherit; }
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 8px;
+  min-height: 69px;
+  padding: 8px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: transparent;
   color: var(--text);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -233,8 +240,8 @@ button, input, textarea, select { font: inherit; }
 
 .artifact-preview {
   flex: 0 0 auto;
-  width: 84px;
-  height: 46px;
+  width: 94px;
+  height: 52px;
 }
 
 .text-exports-indicator {
