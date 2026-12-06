@@ -1,322 +1,81 @@
-# activity-archive
+# Activity Archive
 
-A Python pipeline for exporting Strava activity data into local JSON files for analysis and long-term preservation.
+A personal Strava archive with a dashboard you can run on your computer or NAS. Python saves activity and stream data as local JSON and builds reports from that archive. FastAPI serves the reports and the React dashboard.
 
-The project stores raw activity data and builds derived outputs such as run logs, CSV datasets, and custom heatmaps using a JSON-first archival approach.
+## What you can browse
 
-## Example Output
+| View | What it shows |
+| --- | --- |
+| **Logs** | Filter by activity type to see monthly summaries, activity-specific columns, and clickable rows with route thumbnails. |
+| **Graphs** | Yearly charts of daily distance, with the same activity dropdown as Logs. |
+| **Grids** | Daily distance in yearly calendar grids, with the same activity dropdown as Logs. |
+| **Heatmaps** | Routes on an interactive map with activity and year filters. |
+| **Personal Bests** | Top-five rankings for runs, rides, hikes, and walks, including archived running efforts, distance, and elevation gain. |
+| **Activity details** | The route map, activity stats, mile splits, best efforts, segment efforts, and sensor charts where data is available. Open one from a log or Personal Bests. |
+| **Exports** | CSV, plain-text logs, and a Markdown running log. |
 
-### Heatmaps
+## Run locally
 
-<img src="images/heatmap_example_1.png" width="450" />
-
-### Route Maps
-
-<img src="images/map_example_16918034629.png" width="450" />
-
-### Thumbnails
-
-<img src="images/thumb_example_16918034629.png" width="150" />
-<img src="images/thumb_example_5799793209.png" width="150" />
-
-### Running Log
-
-<img src="images/run_log_example.png" width="450" />
-
-## Setup
-
-### stravalib
-
-This project uses the Python library **stravalib** to interact with the Strava API.
-
-- GitHub: https://github.com/stravalib/stravalib
-- Docs: https://stravalib.readthedocs.io/
-
-**stravalib** is essentially a thin wrapper around the Strava REST API that:
-
-- Handles OAuth authentication
-- Provides Python objects instead of raw JSON
-- Exposes methods like get_activities() and get_activity_streams()
-
-### How the Client Works
-
-Everything revolves around
-
-```
-from stravalib import Client
-
-client = Client()
-```
-
-But that object is useless until it’s authenticated.
-
-Strava uses OAuth 2.0, which means:
-
-1. You authorize your app in a browser
-2. You get a code
-3. You exchange that code for:
-   - access_token (short-lived)
-   - refresh_token (long-lived)
-4. You use the access token for API requests
-5. When it expires, you refresh it automatically
-
-Before anything works, you need to create a Strava application by following the steps outlined here:
-
-[Strava API Docs](https://developers.strava.com/docs/getting-started/#account)
-
-You will get a `client_id` and a `client_secret`
-
-They should be stored securely in `.env`
-
-```conf
-STRAVA_CLIENT_ID=xxxxx
-STRAVA_CLIENT_SECRET=xxxxx
-```
-
-Optional personal workflow setting:
-
-```conf
-ACTIVITY_ARCHIVE_NOTES_DIR=/path/to/your/notes/activity-archive/derived
-```
-
-If set, `src/generate_run_log_md.py` will also mirror `runs_log.md` into that
-directory. This is intended for personal Obsidian/Notes workflows and is not
-required for normal use.
-
-Here are some other relevant docs
-
-[stravalib: get-started](https://github.com/stravalib/stravalib/tree/main/docs/get-started)
-
-[stravalib: authenticate-with-strava](https://github.com/stravalib/stravalib/blob/main/docs/get-started/authenticate-with-strava.md)
-
-[stravalib: how-to-get-strava-data-python](https://github.com/stravalib/stravalib/blob/main/docs/get-started/how-to-get-strava-data-python.md)
-
-## How to use
-
-### 1. Clone the repo
+From the repo root, create a Python virtual environment and build the frontend. The Docker image uses Python 3.11 and Node.js 20.
 
 ```bash
-git clone <your-repo-url>
-cd activity-archive
-```
-
-### 2. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Create .env in root
-
-This project uses `python-dotenv` to load environment variables from this file.
-
-```
-STRAVA_CLIENT_ID=xxxxx
-STRAVA_CLIENT_SECRET=xxxxx
-```
-
-Optional:
-
-```
-ACTIVITY_ARCHIVE_NOTES_DIR=/path/to/your/notes/activity-archive/derived
-```
-
-### 4. Authenticate (one-time setup)
-
-#### Step 1 - Run `src/auth/auth_url.py`
-
-```
-python src/auth/auth_url.py
-```
-
-This prints a URL like: `https://www.strava.com/oauth/authorize?...`
-
-#### Step 2 — Authorize in browser
-
-1. Open the URL in your browser
-2. Log into Strava and approve access
-3. You will be redirected to a URL like: `http://localhost:8765/authorization?state=&code=abc123&scope=read`
-4. Copy the code value `abc123`
-
-#### Step 3 — Exchange code for tokens
-
-Open `src/auth/exchange_code.py` and paste your code:
-
-```
-CODE = "abc123"
-```
-
-Then run `python src/auth/exchange_code.py`
-
-This creates: `token.json` in project root.
-
-Example `token.json`:
-
-```json
-{
-  "access_token": "...",
-  "refresh_token": "...",
-  "expires_at": 1234567890
-}
-```
-
-This file is used automatically by the rest of the pipeline.
-
-## Exporting the data
-
-When running the initial export you will have to do it in batches to avoid Strava's rate limits. Strava allows 100 read requests every 15 minutes and up to 1,000 daily.
-
-For the initial export of all past workouts run the following command repeatedly, no less than 15 minutes apart,
-until you have exported all of your activities.
-
-```bash
-python src/export_activities_json.py --backfill --limit 95 --sleep 0.2
-```
-
-- NOTE `--limit 98` is the practical max limit for a single batch, because listing and other requests also count against the short-term API limit. If you have recently used any requests, set that number lower.
-
-- NOTE The backfill process is safe to re-run. If all activities have already been archived, the script will skip existing entries.
-
-Once all the activities have been exported you can choose to export the stream data with:
-
-```bash
-python src/export_streams_json.py --limit 95 --sleep 0.2
-```
-
-For the initial export of all past workout streams run the following command repeatedly, no less than 15 minutes apart,
-until you have exported all of your missing streams.
-
-## Syncing Periodically
-
-Once you have initially exported all of your Strava data, you can run the sync command to keep it updated as you
-add more activities.
-
-- NOTE The first time you run this command it may take a few minutes depending on how many activities you have. As it generates
-  route maps, thumbnails, reports, and rebuilds the heatmaps.
-
-```bash
-python src/sync.py
-```
-
-This command orchestrates the full pipeline:
-
-- Fetches new activities from Strava
-- Downloads missing stream data
-- Regenerates derived data (CSV, logs, HTML and Markdown run logs, running volume chart, maps, thumbnails, heatmaps, running distance grid)
-
-Internally, this runs the individual scripts in `src/`
-
-## Local Server
-
-The repo includes:
-
-- a FastAPI backend in `server/`
-- a React/Vite frontend in `web/`
-
-The backend serves generated files from `derived/`, exposes sync endpoints, and
-can serve the built frontend at `/`.
-
-Frontend development mode:
-
-```bash
-# terminal 1, repo root
-.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8765
-
-# terminal 2
-cd web
-npm install
-npm run dev
-```
-
-Then open `http://127.0.0.1:5173`.
-
-Built frontend mode:
-
-```bash
-cd web
-npm run build
-cd ..
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+npm --prefix web ci
+npm --prefix web run build
 .venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8765
 ```
 
-Then open `http://127.0.0.1:8765/`.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). If you already have an archive, copy it into `archive/` and generate the reports you want. Existing reports can be browsed without Strava credentials. For Vite development mode, see [Local server](docs/local-server.md).
 
-See [docs/local-server.md](docs/local-server.md) for the full frontend workflow,
-sync endpoints, troubleshooting, stopping the servers, and NAS/Tailscale notes.
+## Connect Strava and import your history
 
-## Docker
+1. Create a Strava API application with `localhost` as its authorization callback domain. Copy `.env.example` to `.env` and fill in `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET`.
+2. From the repo root, run `PYTHONPATH=src .venv/bin/python src/auth/auth_url.py` and open the printed URL. Approve access, then copy the `code` query parameter from the redirect to `http://localhost:8765/authorization`. The redirect may show a connection error, but you can still copy the code from the address bar.
+3. Paste the code into `CODE` in `src/auth/exchange_code.py`, then run `PYTHONPATH=src .venv/bin/python src/auth/exchange_code.py` to create `token.json`. Keep `.env`, `token.json`, and the authorization code out of version control.
 
-For NAS deployment, this repo also includes:
-
-- [Dockerfile](Dockerfile)
-- [compose.yml](compose.yml)
-
-See [docs/docker.md](docs/docker.md) for the single-container Docker workflow and
-mounted data layout.
-
-## Design
-
-This project follows a JSON-first archival approach:
-
-1. Raw Strava data is stored locally (activities + streams)
-2. Derived data (CSV, logs, maps) is generated from that archive
-3. The archive is never modified—only appended to
-
-This allows:
-
-- Full data ownership
-- Reproducible transformations
-- Easy reprocessing (e.g., regenerating heatmaps)
-
-## Project Structure
+For an initial import, run these in batches. Backfill fills missing historical activities from oldest to newest. Stream export adds GPS and sensor data for activities already in the archive. Adjust the batch size and timing to your Strava API quota.
 
 ```bash
-# Generated directories, data
-archive/
-  activities/      # raw activity JSON
-  streams/         # GPS + sensor data
-
-derived/
-  activities.csv   # Activity table rebuilt from archived JSON
-  all_routes_map.html
-  heatmaps/        # Heatmap-style HTML outputs and running distance grid
-  maps/            # Full route map per activity
-  thumbnails/      # Simple route line per activity
-
-derived/reports/
-    activity_log.txt # Simple activity log
-    activity_log.html # Responsive HTML activity log
-    runs_log.txt   # Text log to track running progress
-    runs_log.html  # Responsive HTML run log
-    runs_log.md    # Mobile-friendly Markdown run log
-    running_volume.html # Daily running distance chart
-
-# Scripts
-src/
-  export_activities_json.py
-  export_streams_json.py
-  generate_csv.py
-  generate_activity_log.py
-  generate_activity_log_html.py
-  generate_run_log.py
-  generate_run_log_html.py
-  generate_run_log_md.py
-  generate_running_volume.py
-  generate_route_thumbnails.py
-  generate_route_maps.py
-  generate_heatmaps.py
-  generate_run_distance_grid.py
-  sync.py
+.venv/bin/python src/export_activities_json.py --backfill --limit 50 --sleep 0.2
+.venv/bin/python src/export_streams_json.py --limit 50 --sleep 0.2
 ```
 
-## Initial
+For routine updates, click **Run Sync** on the dashboard or run:
 
-#### note
+```bash
+.venv/bin/python src/sync.py
+```
 
-Sync mode uses the newest archived activity (not the index) as the boundary,
-ensuring that only truly new activities are fetched and preventing gaps caused
-by stale or incomplete indexes.
+Sync fetches new activities after the newest archived activity, downloads missing streams, and rebuilds the derived outputs. If the NAS holds your primary archive, run sync there.
 
-Stream export scans the local activity archive and downloads high-resolution streams
-only for activities that do not yet have stream data, using the filesystem as the
-source of truth.
+## Rebuild from an existing archive
+
+Run the generators directly to rebuild reports without calling Strava. For example, these commands regenerate thumbnails, activity details, Logs, and Personal Bests:
+
+```bash
+.venv/bin/python src/generate_route_thumbnails.py --size 400
+.venv/bin/python src/generate_activity_details.py
+.venv/bin/python src/generate_activity_log_html.py
+.venv/bin/python src/generate_personal_bests.py
+```
+
+Activity details use existing street map images when available and fall back to an SVG route trace. To generate missing street maps, run `.venv/bin/python src/generate_route_maps.py` before generating details. Street map generation fetches map tiles.
+
+Set `ACTIVITY_ARCHIVE_NOTES_DIR` in `.env` if you also want the Markdown running log mirrored to a notes directory.
+
+## Deploy on a NAS
+
+See the [Docker setup guide](docs/docker.md) for first-time setup and the [NAS update walkthrough](docs/deploy.md) for pulling changes, rebuilding the container, regenerating reports, and hard-refreshing Firefox. The archive and derived files live in NAS bind mounts, so they persist across container updates.
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `archive/activities/` | Canonical activity JSON. Refreshes preserve local metadata. |
+| `archive/streams/` | Optional GPS and sensor streams by activity ID. |
+| `archive/index/` | Helper index for backfill and refresh tracking. |
+| `derived/` | Rebuildable CSV, reports, activity detail pages, maps, and thumbnails. |
+| `src/` | Strava exporters, report generators, and the sync pipeline. |
+| `server/` | FastAPI backend and sync controls. |
+| `web/` | React dashboard built with Vite. |

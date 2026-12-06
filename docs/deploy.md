@@ -1,93 +1,63 @@
-# Deploy / Update Workflow
+# Update Activity Archive on the NAS
 
-This is the short version of how to update the NAS copy safely.
+Pull the code, rebuild the container, regenerate the reports, and hard-refresh Firefox. Each step updates a different part of the app.
 
-## Source Of Truth
+## 1. Pull the latest code and recreate the container
 
-The NAS copy is the source of truth for:
-
-- `archive/`
-- `derived/`
-- `.env`
-- `token.json`
-
-Do not treat your laptop copy of those files as canonical.
-
-Do not run real sync from your laptop if the NAS is now the canonical host.
-
-## Normal Update Flow
-
-1. Develop on your laptop
-2. Commit working changes
-3. Push to GitHub
-4. SSH into the NAS
-5. Pull the latest code
-6. Rebuild and restart the container
-7. Verify the app
-
-## Commands On The NAS
-
-From the NAS repo root:
+After pushing your changes to GitHub, SSH into the NAS and run:
 
 ```bash
 cd /volume1/docker/activity-archive
-git pull
-docker compose up -d --build
+git pull --ff-only
+git log -1 --oneline
+
+docker compose build --no-cache activity-archive
+docker compose up -d --force-recreate activity-archive
 docker compose ps
 ```
 
-Then verify:
+Check that the latest commit matches what you pushed. If the pull fails, resolve that before building. Run the recreate command once the build succeeds. If the NAS returns a Docker socket permission error, use `sudo docker-compose` in place of `docker compose` for those three commands.
+
+The build compiles a fresh dashboard. The NAS keeps `archive/`, `derived/`, `.env`, and `token.json` in bind mounts, so those files survive container replacement.
+
+Wait until the service is healthy, or check it directly:
 
 ```bash
 curl http://127.0.0.1:8765/api/health
-curl http://127.0.0.1:8765/api/sync/status
 ```
 
-Open:
+Expect `{"status":"ok"}`.
 
-```text
-http://<nas-tailnet-name>:8765/
-```
+## 2. Refresh the generated reports
 
-## When You Need To Rebuild
+The dashboard is built into the image. The reports and activity detail pages are stored in the mounted `derived/` directory, so they can still look old after a successful container update.
 
-Run `docker compose up -d --build` after:
-
-- backend code changes
-- frontend code changes
-- `requirements.txt` changes
-- Docker-related changes
-
-## When You Probably Do Not Need To Rebuild
-
-You usually do not need a rebuild just because:
-
-- `archive/` changed
-- `derived/` changed
-- `.env` changed
-- `token.json` changed
-
-Those are mounted from the NAS host and are not baked into the image.
-
-## If Something Goes Wrong
-
-Check container status:
+You can use **Run Sync** in the dashboard if you also want to fetch new Strava data. To rebuild the reports from the archive already on the NAS, run:
 
 ```bash
-docker compose ps
-docker compose logs --tail=200
+sudo docker-compose exec -T activity-archive sh -ec '
+  python src/generate_route_thumbnails.py --size 400
+  python src/generate_activity_details.py
+  python src/generate_activity_log_html.py
+  python src/generate_run_log_html.py
+  python src/generate_personal_bests.py
+  python src/generate_running_volume.py
+  python src/generate_run_distance_grid.py
+  python src/generate_heatmaps.py
+'
 ```
 
-If needed, restart cleanly:
+The detail-page generator can be quiet until it prints `Wrote … activity detail pages`. If it seems stuck, run `sudo docker top activity-archive` in a second SSH session to see which script is running. Activities without a saved route can still have detail pages. Expect the final line to say `Saved map:` followed by the output path.
+
+## 3. Hard-refresh Firefox
+
+Open `http://<nas-tailnet-name>:8765/` in your regular Firefox window. Open **Logs** and press **Ctrl+Shift+R** on Windows or Linux, or **⌘+Shift+R** on Mac. Check for the activity filter and click a row to verify its detail page opens.
+
+If a report still looks stale, open its HTML directly. For Logs, use `http://<nas-tailnet-name>:8765/derived/reports/activity_log.html`. Hard-refresh that page, then reopen the report from the dashboard. If a private window shows the new report, focus on refreshing the regular browser session.
+
+## If the container fails to start
 
 ```bash
-docker compose down
-docker compose up -d --build
+sudo docker-compose ps
+sudo docker-compose logs --tail=100 activity-archive
 ```
-
-## Canonical Rule
-
-Use this rule to avoid drift:
-
-- laptop is for code
-- NAS is for real data and real sync
