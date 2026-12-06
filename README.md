@@ -59,24 +59,11 @@ For routine updates, click **Run Sync** on the dashboard or run:
 
 Sync fetches new activities after the newest archived activity, downloads missing streams, and rebuilds the derived outputs. If the NAS holds your primary archive, run sync there.
 
-## Rebuild from an existing archive
-
-Run the generators directly to rebuild reports without calling Strava. For example, these commands regenerate thumbnails, activity details, Logs, and Personal Bests:
-
-```bash
-.venv/bin/python src/generate_route_thumbnails.py --size 400
-.venv/bin/python src/generate_activity_details.py
-.venv/bin/python src/generate_activity_log_html.py
-.venv/bin/python src/generate_personal_bests.py
-```
-
-Activity details use existing street map images when available and fall back to an SVG route trace. To generate missing street maps, run `.venv/bin/python src/generate_route_maps.py` before generating details. Street map generation fetches map tiles.
-
-Set `ACTIVITY_ARCHIVE_NOTES_DIR` in `.env` if you also want the Markdown running log mirrored to a notes directory.
+Already have an archive? [Rebuild the reports from local data](docs/rebuild.md) without calling Strava.
 
 ## Deploy on a NAS
 
-See the [Docker setup guide](docs/docker.md) for first-time setup and the [NAS update walkthrough](docs/deploy.md) for pulling changes, rebuilding the container, regenerating reports, and hard-refreshing Firefox. The archive and derived files live in NAS bind mounts, so they persist across container updates.
+Run Activity Archive on a NAS with Docker Compose. See the [Docker setup guide](docs/docker.md) and [NAS update walkthrough](docs/deploy.md).
 
 ## Project layout
 
