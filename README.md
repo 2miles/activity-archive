@@ -2,6 +2,16 @@
 
 A personal Strava archive with a dashboard you can run on your computer or NAS. Python saves activity and stream data as local JSON and builds reports from that archive. FastAPI serves the reports and the React dashboard.
 
+## Screenshots
+
+<p align="center">
+  <img src="images/dashboard.png" width="32%" alt="Dashboard with sync status and report links">
+  <img src="images/activity-logs.png" width="32%" alt="Activity Logs with monthly summaries and route thumbnails">
+  <img src="images/activity-grids.png" width="32%" alt="Activity Grids with distance and active days by year">
+</p>
+
+![Activity Heatmaps showing color-coded walking, running, hiking, and biking routes across Portland](images/activity-heatmaps.png)
+
 ## What you can browse
 
 | View | What it shows |
