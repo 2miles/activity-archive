@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 
 const FEATURED_PATHS = [
-  'reports/runs_log.html',
+  'reports/activity_log.html',
   'reports/running_volume.html',
   'heatmaps/running_distance_grid.html',
-  'reports/activity_log.html',
   'heatmaps/map.html',
   'reports/personal_bests.html',
 ];
@@ -18,15 +17,22 @@ const TEXT_EXPORTS = [
 
 const FEATURED_LABELS = {
   'reports/runs_log.html': 'Running Log',
-  'reports/running_volume.html': 'Running Graph',
-  'heatmaps/running_distance_grid.html': 'Running Grid',
-  'reports/activity_log.html': 'Activity Log',
-  'heatmaps/map.html': 'Activity Maps',
+  'reports/running_volume.html': 'Graphs',
+  'heatmaps/running_distance_grid.html': 'Grids',
+  'reports/activity_log.html': 'Logs',
+  'heatmaps/map.html': 'Heatmaps',
   'reports/personal_bests.html': 'Personal Bests',
 };
 
+const REPORT_TITLES = {
+  'heatmaps/map.html': 'Activity Heatmaps',
+  'heatmaps/running_distance_grid.html': 'Activity Grids',
+  'reports/activity_log.html': 'Activity Logs',
+  'reports/running_volume.html': 'Activity Graphs',
+};
+
 const HIDDEN_OUTPUT_PREFIXES = ['activity-details/', 'maps/', 'thumbnails/'];
-const HIDDEN_OUTPUT_FILES = new Set(['README.md', '.DS_Store']);
+const HIDDEN_OUTPUT_FILES = new Set(['README.md', '.DS_Store', 'reports/runs_log.html']);
 const HIDDEN_OUTPUT_SEGMENTS = new Set(['@synoresource', '@eadir']);
 
 function formatDateTime(value) {
@@ -111,29 +117,6 @@ function buildFeaturedArtifacts(artifacts) {
   );
   return { featured, exports, remaining };
 }
-
-const RunningLogPreview = () => {
-  const rows = [29, 42, 55, 68];
-
-  return (
-    <svg className="artifact-preview" viewBox="0 0 132 84" aria-hidden="true">
-      <line x1="10" y1="12" x2="122" y2="12" stroke="var(--accent)" strokeWidth="1" />
-      <rect x="10" y="19" width="9" height="2" rx="1" fill="var(--label)" />
-      <rect x="53" y="19" width="10" height="2" rx="1" fill="var(--label)" />
-      <rect x="84" y="19" width="9" height="2" rx="1" fill="var(--label)" />
-      <rect x="110" y="19" width="10" height="2" rx="1" fill="var(--label)" />
-      {rows.map((y, index) => (
-        <g key={y}>
-          <line x1="10" y1={y + 5} x2="122" y2={y + 5} stroke="var(--line)" strokeWidth="1" />
-          <rect x="10" y={y} width={15 + index * 2} height="2.5" rx="1" fill="var(--text)" />
-          <rect x="54" y={y} width="8" height="2.5" rx="1" fill="var(--text)" />
-          <rect x="83" y={y} width="13" height="2.5" rx="1" fill="var(--text)" />
-          <rect x="109" y={y} width="11" height="2.5" rx="1" fill="var(--text)" />
-        </g>
-      ))}
-    </svg>
-  );
-};
 
 const ActivityLogPreview = () => {
   const rows = [
@@ -287,9 +270,6 @@ const TrophyPreview = () => (
 );
 
 const ArtifactPreview = ({ path }) => {
-  if (path === 'reports/runs_log.html') {
-    return <RunningLogPreview />;
-  }
   if (path === 'reports/running_volume.html') {
     return <VolumePreview />;
   }
@@ -334,14 +314,56 @@ function hideEmbeddedReportTitle(event) {
 }
 
 function ReportView({ path }) {
+  const [reportDocument, setReportDocument] = useState(null);
+  const [activityPrefix, setActivityPrefix] = useState('');
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+
+  useEffect(() => {
+    const filter = reportDocument?.getElementById('activity-filter');
+    function updateTitle() {
+      setActivityPrefix(filter?.selectedOptions[0]?.dataset.titlePrefix || '');
+    }
+
+    updateTitle();
+    filter?.addEventListener('change', updateTitle);
+    return () => filter?.removeEventListener('change', updateTitle);
+  }, [reportDocument]);
+
+  useEffect(() => {
+    const reportWindow = reportDocument?.defaultView;
+    if (!reportWindow) {
+      setShowScrollToTop(false);
+      return;
+    }
+
+    function updateScrollButton() {
+      setShowScrollToTop(reportWindow.scrollY >= reportWindow.innerHeight);
+    }
+
+    updateScrollButton();
+    reportWindow.addEventListener('scroll', updateScrollButton, { passive: true });
+    reportWindow.addEventListener('resize', updateScrollButton);
+    return () => {
+      reportWindow.removeEventListener('scroll', updateScrollButton);
+      reportWindow.removeEventListener('resize', updateScrollButton);
+    };
+  }, [reportDocument]);
+
+  function scrollToTop() {
+    const reportWindow = reportDocument.defaultView;
+    const reduceMotion = reportWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reportWindow.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
+  }
+
   const hasEmbeddedTitle = Object.hasOwn(FEATURED_LABELS, path) && path !== 'heatmaps/map.html';
   const segments = path.split('/');
   const filename = segments.at(-1);
   const isReport =
     /\.html?$/i.test(filename) &&
     segments.every((segment) => segment && segment !== '.' && segment !== '..');
-  const title = FEATURED_LABELS[path] ||
+  const baseTitle = REPORT_TITLES[path] || FEATURED_LABELS[path] ||
     filename.replace(/\.html?$/i, '').replace(/[_-]/g, ' ');
+  const title = activityPrefix ? baseTitle.replace(/^Activity /, `${activityPrefix} `) : baseTitle;
   const titleBreak = title.lastIndexOf(' ');
 
   return (
@@ -349,12 +371,22 @@ function ReportView({ path }) {
       <div className="report-bar">
         <nav className="report-nav" aria-label="Report navigation">
           <a href="/" aria-label="Back to dashboard" title="Back to dashboard">
-            <span className="archive-mark" aria-hidden="true">A<em>A</em></span>
+            <svg className="report-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9" />
+            </svg>
           </a>
           {isReport && (
             <h1 className="report-title">
               {titleBreak < 0 ? title : <>{title.slice(0, titleBreak)} <em>{title.slice(titleBreak + 1)}</em></>}
             </h1>
+          )}
+          {showScrollToTop && (
+            <button className="scroll-to-top" type="button" onClick={scrollToTop}
+              aria-label="Scroll to top" title="Scroll to top">
+              <svg className="report-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5m-6 6 6-6 6 6" />
+              </svg>
+            </button>
           )}
         </nav>
       </div>
@@ -363,7 +395,10 @@ function ReportView({ path }) {
           className="report-frame"
           title={title}
           src={`/derived/${segments.map(encodeURIComponent).join('/')}${hasEmbeddedTitle ? '#embedded' : ''}`}
-          onLoad={hasEmbeddedTitle ? hideEmbeddedReportTitle : undefined}
+          onLoad={(event) => {
+            if (hasEmbeddedTitle) hideEmbeddedReportTitle(event);
+            setReportDocument(event.currentTarget.contentDocument);
+          }}
         />
       ) : <p>Report unavailable.</p>}
     </main>
@@ -378,7 +413,7 @@ const TextExportsToggle = ({ expanded, onToggle }) => (
     aria-controls="text-exports-panel"
     onClick={onToggle}
   >
-    <span>Text Exports</span>
+    <span>Exports</span>
     <span className="text-exports-indicator" aria-hidden="true">
       <TextExportsPreview />
       <svg className="report-index-icon" viewBox="0 0 24 24">

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate a GitHub-style yearly running distance grid from archived JSON.
+Generate a GitHub-style yearly activity distance grid from archived JSON.
 
 Input:
   archive/activities/*.json
@@ -17,46 +17,20 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
 from html import escape
-from pathlib import Path
 
-from activity_archive.activity import activity_start_local, is_run
-from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, RUN_DISTANCE_GRID_PATH
+from activity_archive.report_filter import (
+    ACTIVITY_FILTER_CSS, ACTIVITY_FILTER_SCRIPT, load_distances, render_activity_filter,
+)
 from activity_archive.theme import DATE_HEADING_SIZE, EMBEDDED_REPORT_SPACING_CSS, THEME_CSS
-from activity_archive.units import meters_to_miles, safe_float
-
-
 
 
 @dataclass(frozen=True)
 class YearSummary:
     year: int
     total_miles: float
-    run_days: int
+    active_days: int
     max_day_miles: float
-
-
-def load_daily_run_miles(activities_dir: Path) -> dict[date, float]:
-    if not activities_dir.exists():
-        raise FileNotFoundError(f"Missing activities archive dir: {activities_dir}")
-
-    daily_miles: dict[date, float] = defaultdict(float)
-
-    for activity in iter_activity_dicts(activities_dir):
-        if not is_run(activity):
-            continue
-
-        dt = activity_start_local(activity)
-        if dt is None:
-            continue
-
-        miles = meters_to_miles(safe_float(activity.get("distance")))
-        if miles <= 0:
-            continue
-
-        daily_miles[dt.date()] += miles
-
-    return dict(daily_miles)
 
 
 def iter_year_days(year: int) -> list[date]:
@@ -94,7 +68,7 @@ def summarize_year(year: int, daily_miles: dict[date, float]) -> YearSummary:
     return YearSummary(
         year=year,
         total_miles=sum(values),
-        run_days=sum(1 for miles in values if miles > 0),
+        active_days=sum(1 for miles in values if miles > 0),
         max_day_miles=max(values, default=0.0),
     )
 
@@ -150,7 +124,7 @@ def render_year_grid(year: int, daily_miles: dict[date, float]) -> str:
     <h2>{summary.year}</h2>
     <dl class="year-summary">
       <div><dt>Distance</dt><dd>{summary.total_miles:.1f} <span>mi</span></dd></div>
-      <div><dt>Run days</dt><dd>{summary.run_days}</dd></div>
+      <div><dt>Active days</dt><dd>{summary.active_days}</dd></div>
     </dl>
   </header>
   <div class="grid-wrap">
@@ -163,7 +137,7 @@ def render_year_grid(year: int, daily_miles: dict[date, float]) -> str:
       <span>Fri</span>
       <span>Sat</span>
     </div>
-    <div class="year-grid" role="img" aria-label="Daily running mileage for {summary.year}">
+    <div class="year-grid" role="img" aria-label="Daily activity mileage for {summary.year}">
       {"".join(week_html)}
     </div>
   </div>
@@ -171,22 +145,41 @@ def render_year_grid(year: int, daily_miles: dict[date, float]) -> str:
 """
 
 
-def render_html(daily_miles: dict[date, float]) -> str:
+def render_view(distances: list[tuple[date, float]]) -> str:
+    if not distances:
+        return '<p class="empty-state">No matching activities with recorded distance.</p>'
+
+    daily_miles: dict[date, float] = defaultdict(float)
+    for day, miles in distances:
+        daily_miles[day] += miles
+
     years = sorted({day.year for day in daily_miles}, reverse=True)
+    legend = """
+      <div class="legend" aria-hidden="true">
+        <span>Less</span>
+        <span class="legend-swatch level-0"></span>
+        <span class="legend-swatch level-1"></span>
+        <span class="legend-swatch level-2"></span>
+        <span class="legend-swatch level-3"></span>
+        <span class="legend-swatch level-4"></span>
+        <span class="legend-swatch level-5"></span>
+        <span>More</span>
+      </div>
+    """
+    return legend + "\n".join(render_year_grid(year, daily_miles) for year in years)
 
-    if years:
-        body = "\n".join(render_year_grid(year, daily_miles) for year in years)
-    else:
-        body = '<p class="empty-state">No archived running activities found.</p>'
 
+def render_html(distances_by_view: dict[str, list[tuple[date, float]]]) -> str:
+    panels = {view: render_view(distances) for view, distances in distances_by_view.items()}
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Running Grid</title>
+  <title>Activity Grids</title>
   <style>
 {THEME_CSS}
+{ACTIVITY_FILTER_CSS}
   :root {{ color-scheme: dark; }}
 
     * {{
@@ -220,7 +213,7 @@ def render_html(daily_miles: dict[date, float]) -> str:
       line-height: 0.94;
     }}
 
-    h1 span {{
+    h1 em {{
       color: var(--accent);
       font-style: italic;
     }}
@@ -339,7 +332,6 @@ def render_html(daily_miles: dict[date, float]) -> str:
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-top: 22px;
       color: var(--muted);
       font-size: 0.82rem;
     }}
@@ -381,43 +373,30 @@ def render_html(daily_miles: dict[date, float]) -> str:
         font-size: 3rem;
       }}
     }}
-    #embedded:target > header > h1 {{ display: none; }}
+    #embedded:target > header {{ display: none; }}
 {EMBEDDED_REPORT_SPACING_CSS}
-    #embedded:target > .hero {{ margin-bottom: 16px; }}
   </style>
 </head>
 <body>
   <main id="embedded">
     <header class="hero">
-      <h1>Running <span>Grid</span></h1>
-      <div class="legend" aria-hidden="true">
-        <span>Less</span>
-        <span class="legend-swatch level-0"></span>
-        <span class="legend-swatch level-1"></span>
-        <span class="legend-swatch level-2"></span>
-        <span class="legend-swatch level-3"></span>
-        <span class="legend-swatch level-4"></span>
-        <span class="legend-swatch level-5"></span>
-        <span>More</span>
-      </div>
+      <h1><span data-activity-title-prefix>Activity</span> <em>Grids</em></h1>
     </header>
-    {body}
+    {render_activity_filter(panels)}
   </main>
+<script>
+{ACTIVITY_FILTER_SCRIPT}
+</script>
 </body>
 </html>
 """
 
 
 def main() -> None:
-    daily_miles = load_daily_run_miles(ACTIVITIES_DIR)
-    content = render_html(daily_miles)
-
+    content = render_html(load_distances(ACTIVITIES_DIR))
     RUN_DISTANCE_GRID_PATH.parent.mkdir(parents=True, exist_ok=True)
     RUN_DISTANCE_GRID_PATH.write_text(content, encoding="utf-8")
-
-    print(
-        f"Wrote {len(daily_miles)} run days to {RUN_DISTANCE_GRID_PATH}"
-    )
+    print(f"Wrote {RUN_DISTANCE_GRID_PATH}")
 
 
 if __name__ == "__main__":

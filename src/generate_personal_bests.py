@@ -2,7 +2,7 @@
 
 from math import isfinite
 
-from activity_archive.activity import activity_detail_link, activity_id, activity_start_local, activity_type, is_run
+from activity_archive.activity import RIDE_TYPES, activity_detail_link, activity_id, activity_start_local, activity_type, is_run
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, PERSONAL_BESTS_HTML_PATH
 from activity_archive.theme import EMBEDDED_REPORT_SPACING_CSS, ACTIVITY_ROW_LINK_CSS, THEME_CSS
@@ -14,7 +14,6 @@ from activity_archive.units import (
     seconds_to_mmss,
 )
 
-RIDE_TYPES = {"Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "EMountainBikeRide", "VirtualRide"}
 EFFORTS = {"1 mile": "Fastest Mile", "5k": "Fastest 5K", "10k": "Fastest 10K"}
 PODIUM_COLORS = {1: "gold", 2: "silver", 3: "bronze"}
 

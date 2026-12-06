@@ -296,22 +296,16 @@ def render_detail(activity, streams, id_value):
   :focus-visible {{ outline: 2px solid var(--accent); outline-offset: 3px; }}
   .bar {{ background: var(--header-bg); }}
   .nav, main {{ width: min(100%, 1180px); margin: auto; padding-inline: 18px; }}
-  .nav {{ min-height: clamp(72px, 8vw, 92px); display: flex; align-items: center; gap: 16px; }}
-  .home {{
-    display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line);
-    border-radius: 8px; color: var(--text); font-size: 1.25rem; font-weight: 800;
-    line-height: 1; letter-spacing: -.06em; text-decoration: none;
-  }}
-  .home em {{ color: var(--accent); }}
+  .nav {{ min-height: clamp(72px, 8vw, 92px); display: flex; align-items: center; }}
   .log-link {{
-    display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
-    color: var(--label); font-size: .875rem; font-weight: 650; text-decoration: none;
+    display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line);
+    border-radius: 8px; color: var(--text);
   }}
-  .log-link:active, .log-link:focus-visible {{ color: var(--text); }}
   .log-link svg {{
-    width: 16px; height: 16px; fill: none; stroke: currentColor;
+    width: 20px; height: 20px; fill: none; stroke: currentColor;
     stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
   }}
+  .log-link:active, .log-link:focus-visible {{ border-color: var(--muted); }}
   main {{ padding-block: 28px 48px; }}
   h1 {{ margin: 0; font-size: clamp(2.25rem, 7vw, 4.5rem); line-height: 1; letter-spacing: -.055em; overflow-wrap: anywhere; }}
   .meta {{ color: var(--label); font-size: .9rem; }}
@@ -349,7 +343,7 @@ def render_detail(activity, streams, id_value):
   tr > :first-child {{ text-align: left; white-space: normal; }}
   thead th {{ color: var(--label); text-transform: uppercase; font-size: .7rem; letter-spacing: .05em; }}
   @media (hover: hover) and (pointer: fine) {{
-    .log-link:hover {{ color: var(--text); }}
+    .log-link:hover {{ border-color: var(--muted); }}
     tbody tr:hover {{ background: var(--accent-wash); }}
   }}
   @media (max-width: 720px) {{
@@ -360,10 +354,9 @@ def render_detail(activity, streams, id_value):
 </head>
 <body>
 <header class="bar"><nav class="nav" aria-label="Activity navigation">
-  <a class="home" href="/" aria-label="Back to dashboard"><span aria-hidden="true">A<em>A</em></span></a>
-  <a class="log-link" href="/?report=reports%2Factivity_log.html">
+  <a class="log-link" href="/?report=reports%2Factivity_log.html&amp;activity={id_value}"
+    aria-label="Back to Logs" title="Back to Logs">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
-    Activity Log
   </a>
 </nav></header>
 <main>
@@ -376,6 +369,15 @@ def render_detail(activity, streams, id_value):
   {profiles}
   {''.join(tables)}
 </main>
+<script>
+  const type = new URLSearchParams(window.location.search).get("log");
+  if (type) {{
+    const link = document.querySelector(".log-link");
+    const logs = new URL(link.href);
+    logs.searchParams.set("type", type);
+    link.href = logs;
+  }}
+</script>
 </body>
 </html>
 """

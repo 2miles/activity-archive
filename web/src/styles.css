@@ -74,16 +74,17 @@ button, input, textarea, select { font: inherit; }
 
 .report-title em { color: var(--accent); }
 
-.archive-mark {
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.06em;
+.report-nav-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.archive-mark em { color: var(--accent); }
-
-.report-nav a {
+.report-nav :is(a, button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -95,9 +96,14 @@ button, input, textarea, select { font: inherit; }
   color: var(--text);
 }
 
-.report-nav a:active,
-.report-nav a:focus-visible {
+.report-nav :is(a, button):active,
+.report-nav :is(a, button):focus-visible {
   border-color: var(--muted);
+}
+
+.scroll-to-top {
+  margin-inline-start: auto;
+  cursor: pointer;
 }
 
 @media (max-width: 640px) {
@@ -353,7 +359,7 @@ button, input, textarea, select { font: inherit; }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .report-nav a:hover { border-color: var(--muted); }
+  .report-nav :is(a, button):hover { border-color: var(--muted); }
   .sync-button:hover:enabled { filter: brightness(1.08); transform: translateY(-1px); }
   .report-index-row:hover,
   .artifact-row:hover { background: var(--accent-wash); }

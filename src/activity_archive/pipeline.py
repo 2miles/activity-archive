@@ -47,7 +47,7 @@ def sync_steps(python_executable: str | None = None) -> list[PipelineStep]:
             (python, "src/generate_route_thumbnails.py", "--size", "400"),
         ),
         PipelineStep("Generate HTML run log", (python, "src/generate_run_log_html.py")),
-        PipelineStep("Generate running volume chart", (python, "src/generate_running_volume.py")),
+        PipelineStep("Generate activity distance charts", (python, "src/generate_running_volume.py")),
         PipelineStep("Generate personal bests", (python, "src/generate_personal_bests.py")),
         PipelineStep("Generate activity log", (python, "src/generate_activity_log.py")),
         PipelineStep(
@@ -61,7 +61,7 @@ def sync_steps(python_executable: str | None = None) -> list[PipelineStep]:
         PipelineStep("Generate activity details", (python, "src/generate_activity_details.py")),
         PipelineStep("Generate heatmaps", (python, "src/generate_heatmaps.py")),
         PipelineStep(
-            "Generate running distance grid",
+            "Generate activity distance grids",
             (python, "src/generate_run_distance_grid.py"),
         ),
     ]

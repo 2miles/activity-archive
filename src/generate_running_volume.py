@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate a standalone running volume chart from archived activity JSON.
+Generate filterable activity distance charts from archived activity JSON.
 
 Input:
   archive/activities/*.json
@@ -8,7 +8,7 @@ Input:
 Output:
   derived/reports/running_volume.html
 
-Daily bars show total run distance by local date.
+Daily bars show total distance by local date for the selected activity type.
 """
 
 from __future__ import annotations
@@ -17,106 +17,31 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
 from html import escape
-from math import ceil
+from math import ceil, floor, log10
 from pathlib import Path
 
-from activity_archive.activity import activity_start_local, is_run
-from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, RUNNING_VOLUME_HTML_PATH
+from activity_archive.report_filter import (
+    ACTIVITY_FILTER_CSS, ACTIVITY_FILTER_SCRIPT, ACTIVITY_FILTERS, load_distances, render_activity_filter,
+)
 from activity_archive.theme import DATE_HEADING_SIZE, EMBEDDED_REPORT_SPACING_CSS, THEME_CSS
-from activity_archive.units import meters_to_miles, safe_float
 
 
 @dataclass(frozen=True)
 class VolumeDay:
     day: date
     miles: float
-    is_padding: bool = False
 
 
 @dataclass(frozen=True)
-class YearRunStats:
-    run_count: int
+class YearActivityStats:
+    count: int
     total_miles: float
     longest_miles: float
 
     @property
     def average_miles(self) -> float:
-        return self.total_miles / self.run_count if self.run_count else 0.0
-
-
-def load_daily_run_miles(activities_dir: Path) -> dict[date, float]:
-    if not activities_dir.exists():
-        raise FileNotFoundError(f"Missing activities archive dir: {activities_dir}")
-
-    daily_miles: dict[date, float] = defaultdict(float)
-
-    for activity in iter_activity_dicts(activities_dir):
-        if not is_run(activity):
-            continue
-
-        dt_local = activity_start_local(activity)
-        if dt_local is None:
-            continue
-
-        miles = meters_to_miles(safe_float(activity.get("distance")))
-        if miles <= 0:
-            continue
-
-        daily_miles[dt_local.date()] += miles
-
-    return dict(daily_miles)
-
-
-def load_yearly_run_stats(activities_dir: Path) -> dict[int, YearRunStats]:
-    if not activities_dir.exists():
-        raise FileNotFoundError(f"Missing activities archive dir: {activities_dir}")
-
-    yearly_runs: dict[int, list[float]] = defaultdict(list)
-
-    for activity in iter_activity_dicts(activities_dir):
-        if not is_run(activity):
-            continue
-
-        dt_local = activity_start_local(activity)
-        if dt_local is None:
-            continue
-
-        miles = meters_to_miles(safe_float(activity.get("distance")))
-        if miles <= 0:
-            continue
-
-        yearly_runs[dt_local.year].append(miles)
-
-    return {
-        year: YearRunStats(
-            run_count=len(run_miles),
-            total_miles=sum(run_miles),
-            longest_miles=max(run_miles),
-        )
-        for year, run_miles in yearly_runs.items()
-    }
-
-
-def build_volume_days(daily_miles: dict[date, float]) -> list[VolumeDay]:
-    if not daily_miles:
-        return []
-
-    current = min(daily_miles)
-    end = max(daily_miles)
-    days: list[VolumeDay] = []
-
-    while current <= end:
-        miles = daily_miles.get(current, 0.0)
-        days.append(
-            VolumeDay(
-                day=current,
-                miles=miles,
-            )
-        )
-        current += timedelta(days=1)
-
-    return days
+        return self.total_miles / self.count
 
 
 def chart_x(index: int, day_width: int, left_pad: int) -> float:
@@ -130,60 +55,20 @@ def chart_y(value: float, max_value: float, top_pad: int, plot_height: int) -> f
 
 
 def linear_axis(max_value: float) -> tuple[float, list[float]]:
-    """Return an integer-mile chart maximum and one-mile tick marks."""
-    if max_value <= 0:
-        return 1.0, [0.0, 1.0]
-
-    axis_max = float(ceil(max_value))
-    ticks = [float(miles) for miles in range(int(axis_max) + 1)]
-    return axis_max, ticks
-
-
-def build_calendar_years(days: list[VolumeDay]) -> list[list[VolumeDay]]:
-    if not days:
-        return []
-
-    by_day = {volume_day.day: volume_day for volume_day in days}
-    first_day = days[0].day
-    last_day = days[-1].day
-    year_panels: list[list[VolumeDay]] = []
-
-    for year in range(last_day.year, first_day.year - 1, -1):
-        current = date(year, 1, 1)
-        end = date(year, 12, 31)
-        year_days: list[VolumeDay] = []
-
-        while current <= end:
-            volume_day = by_day.get(current)
-            if volume_day is not None:
-                year_days.append(volume_day)
-            else:
-                year_days.append(
-                    VolumeDay(
-                        day=current,
-                        miles=0.0,
-                        is_padding=current < first_day or current > last_day,
-                    )
-                )
-            current += timedelta(days=1)
-
-        year_panels.append(year_days)
-
-    return year_panels
+    """Use readable whole-mile intervals for both short runs and long rides."""
+    ideal_step = max(1.0, max_value / 6)
+    magnitude = 10 ** floor(log10(ideal_step))
+    step = next(magnitude * factor for factor in (1, 2, 5, 10) if magnitude * factor >= ideal_step)
+    intervals = max(1, ceil(max_value / step))
+    return float(intervals * step), [float(index * step) for index in range(intervals + 1)]
 
 
 def render_svg(
     days: list[VolumeDay],
-    chart_index: int,
+    chart_id: str,
     axis_max: float,
     y_tick_values: list[float],
 ) -> str:
-    if not days:
-        return """
-        <div class="empty-state">
-          No archived runs with distance were found.
-        </div>"""
-
     day_width = 3
     left_pad = 58
     right_pad = 28
@@ -231,18 +116,18 @@ def render_svg(
         label = f"{volume_day.day.isoformat()}: {volume_day.miles:.2f} mi"
         bars.append(
             f"""
-            <rect class="daily-bar" x="{x:.2f}" y="{y:.2f}" width="3" height="{bar_height:.2f}" fill="url(#bar-gradient-{chart_index})">
+            <rect class="daily-bar" x="{x:.2f}" y="{y:.2f}" width="3" height="{bar_height:.2f}" fill="url(#bar-gradient-{chart_id})">
               <title>{escape(label)}</title>
             </rect>"""
         )
 
     return f"""
       <div class="chart-scroll">
-        <svg class="volume-chart" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="chart-title-{chart_index} chart-desc-{chart_index}">
-          <title id="chart-title-{chart_index}">Daily running distance</title>
-          <desc id="chart-desc-{chart_index}">Each bar is one day of running distance.</desc>
+        <svg class="volume-chart" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="chart-title-{chart_id} chart-desc-{chart_id}">
+          <title id="chart-title-{chart_id}">Daily activity distance</title>
+          <desc id="chart-desc-{chart_id}">Each bar shows the total distance recorded on that day.</desc>
           <defs>
-            <linearGradient id="bar-gradient-{chart_index}" x1="0" y1="{chart_bottom}" x2="0" y2="{top_pad}" gradientUnits="userSpaceOnUse">
+            <linearGradient id="bar-gradient-{chart_id}" x1="0" y1="{chart_bottom}" x2="0" y2="{top_pad}" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="var(--level-1)" />
               <stop offset="28%" stop-color="var(--level-2)" />
               <stop offset="50%" stop-color="var(--level-3)" />
@@ -262,63 +147,64 @@ def render_svg(
 
 def render_chart_panel(
     days: list[VolumeDay],
-    chart_index: int,
+    chart_id: str,
     axis_max: float,
     y_tick_values: list[float],
-    run_stats: YearRunStats | None = None,
+    stats: YearActivityStats,
+    count_label: str,
 ) -> str:
-    real_days = [day for day in days if not day.is_padding]
-    panel_run_days = [day for day in real_days if day.miles > 0]
-    panel_miles = sum(day.miles for day in real_days)
     start = days[0].day
-    if run_stats is None:
-        run_stats = YearRunStats(
-            run_count=len(panel_run_days),
-            total_miles=panel_miles,
-            longest_miles=max((day.miles for day in panel_run_days), default=0.0),
-        )
 
     return f"""
     <section class="chart-panel">
       <div class="chart-heading">
         <h2>{escape(start.strftime("%Y"))}</h2>
         <dl class="chart-summary">
-          <div><dt>Distance</dt><dd>{run_stats.total_miles:.1f} <span>mi</span></dd></div>
-          <div><dt>Runs</dt><dd>{run_stats.run_count}</dd></div>
-          <div><dt>Average</dt><dd>{run_stats.average_miles:.1f} <span>mi</span></dd></div>
-          <div><dt>Longest</dt><dd>{run_stats.longest_miles:.1f} <span>mi</span></dd></div>
+          <div><dt>Distance</dt><dd>{stats.total_miles:.1f} <span>mi</span></dd></div>
+          <div><dt>{count_label}</dt><dd>{stats.count}</dd></div>
+          <div><dt>Average</dt><dd>{stats.average_miles:.1f} <span>mi</span></dd></div>
+          <div><dt>Longest</dt><dd>{stats.longest_miles:.1f} <span>mi</span></dd></div>
         </dl>
       </div>
-      {render_svg(days, chart_index, axis_max, y_tick_values)}
+      {render_svg(days, chart_id, axis_max, y_tick_values)}
     </section>"""
 
 
-def render_html(
-    days: list[VolumeDay],
-    yearly_run_stats: dict[int, YearRunStats] | None = None,
-) -> str:
-    max_daily_value = max((day.miles for day in days), default=1.0)
-    axis_max, y_tick_values = linear_axis(max_daily_value)
-    year_panels = build_calendar_years(days)
-    yearly_run_stats = yearly_run_stats or {}
-    chart_panels = [
-        render_chart_panel(
-            chart_days,
-            index,
-            axis_max,
-            y_tick_values,
-            yearly_run_stats.get(chart_days[0].day.year),
-        )
-        for index, chart_days in enumerate(year_panels, start=1)
-    ]
+def render_view(view: str, distances: list[tuple[date, float]]) -> str:
+    if not distances:
+        return '<p class="empty-state">No matching activities with recorded distance.</p>'
+
+    daily_miles: dict[date, float] = defaultdict(float)
+    yearly_miles: dict[int, list[float]] = defaultdict(list)
+    for day, miles in distances:
+        daily_miles[day] += miles
+        yearly_miles[day.year].append(miles)
+
+    axis_max, y_tick_values = linear_axis(max(daily_miles.values()))
+    panels = []
+    for year, miles in sorted(yearly_miles.items(), reverse=True):
+        start = date(year, 1, 1)
+        days_in_year = (date(year, 12, 31) - start).days + 1
+        dates = (start + timedelta(days=index) for index in range(days_in_year))
+        days = [VolumeDay(day, daily_miles[day]) for day in dates]
+        stats = YearActivityStats(len(miles), sum(miles), max(miles))
+        panels.append(render_chart_panel(
+            days, f"{view}-{year}", axis_max, y_tick_values, stats, ACTIVITY_FILTERS[view][2],
+        ))
+    return "".join(panels)
+
+
+def render_html(distances_by_view: dict[str, list[tuple[date, float]]]) -> str:
+    panels = {view: render_view(view, distances) for view, distances in distances_by_view.items()}
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Running Graph</title>
+  <title>Activity Graphs</title>
   <style>
 {THEME_CSS}
+{ACTIVITY_FILTER_CSS}
   :root {{ color-scheme: dark; }}
 
     * {{
@@ -351,13 +237,9 @@ def render_html(
       letter-spacing: -0.055em;
     }}
 
-    h1 span {{
+    h1 em {{
       color: var(--accent);
       font-style: italic;
-    }}
-
-    .chart-panel {{
-      margin-top: 18px;
     }}
 
     .chart-panel + .chart-panel {{
@@ -521,11 +403,14 @@ def render_html(
 <body>
   <main id="embedded">
     <header>
-      <h1>Running <span>Graph</span></h1>
+      <h1><span data-activity-title-prefix>Activity</span> <em>Graphs</em></h1>
     </header>
 
-    {''.join(chart_panels) if chart_panels else render_svg(days, 1, axis_max, y_tick_values)}
+    {render_activity_filter(panels)}
   </main>
+<script>
+{ACTIVITY_FILTER_SCRIPT}
+</script>
 </body>
 </html>
 """
@@ -537,10 +422,8 @@ def write_html(path: Path, html: str) -> None:
 
 
 def main() -> None:
-    daily_miles = load_daily_run_miles(ACTIVITIES_DIR)
-    yearly_run_stats = load_yearly_run_stats(ACTIVITIES_DIR)
-    days = build_volume_days(daily_miles)
-    write_html(RUNNING_VOLUME_HTML_PATH, render_html(days, yearly_run_stats))
+    distances = load_distances(ACTIVITIES_DIR)
+    write_html(RUNNING_VOLUME_HTML_PATH, render_html(distances))
     print(f"Wrote {RUNNING_VOLUME_HTML_PATH}")
 
 

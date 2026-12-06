@@ -4,12 +4,14 @@ import re
 from datetime import datetime
 from html import escape
 from typing import Any, Optional
+from urllib.parse import urlencode
 
 from activity_archive.paths import ACTIVITY_DETAILS_DIR, THUMBNAILS_DIR
 
 ROOT_RE = re.compile(r"root='([^']+)'")
 
 RUN_TYPES = {"Run", "TrailRun", "VirtualRun"}
+RIDE_TYPES = {"Ride", "MountainBikeRide", "GravelRide", "EBikeRide", "EMountainBikeRide", "VirtualRide"}
 
 
 def activity_id(activity: dict) -> str | None:
@@ -17,11 +19,13 @@ def activity_id(activity: dict) -> str | None:
     return value if value.isascii() and value.isdecimal() else None
 
 
-def activity_detail_link(id_value: str | None, label: str) -> str:
+def activity_detail_link(id_value: str | None, label: str, *, log_filter: str | None = None) -> str:
     text = escape(label)
     if id_value is None:
         return text
     href = f"../{ACTIVITY_DETAILS_DIR.name}/{id_value}.html"
+    if log_filter is not None:
+        href += f"?{urlencode({'log': log_filter})}"
     return f'<a class="activity-detail-link" href="{href}" target="_top">{text}</a>'
 
 

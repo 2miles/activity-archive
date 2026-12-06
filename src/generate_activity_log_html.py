@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate a responsive HTML activity log from archived activity JSON.
+Generate filterable monthly activity logs from archived activity JSON.
 
 Input:
   archive/activities/*.json
@@ -20,11 +20,20 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
-from activity_archive.activity import activity_detail_link, activity_id, activity_start_local, activity_thumbnail, activity_type
+from activity_archive.activity import (
+    RIDE_TYPES, activity_detail_link, activity_id, activity_start_local,
+    activity_thumbnail, activity_type,
+)
 from activity_archive.archive import iter_activity_dicts
 from activity_archive.paths import ACTIVITIES_DIR, ACTIVITY_LOG_HTML_PATH
+from activity_archive.report_filter import (
+    ACTIVITY_FILTER_CSS, ACTIVITY_FILTER_SCRIPT, ACTIVITY_FILTERS, render_activity_filter,
+)
 from activity_archive.theme import DATE_HEADING_SIZE, EMBEDDED_REPORT_SPACING_CSS, ACTIVITY_ROW_LINK_CSS, ROUTE_THUMBNAIL_CSS, THEME_CSS
-from activity_archive.units import meters_to_miles, safe_float, safe_int
+from activity_archive.units import (
+    meters_to_feet, meters_to_miles, mps_to_mph, pace_mmss, safe_float, safe_int,
+    seconds_to_hhmmss,
+)
 
 
 TYPE_CLASSES = {
@@ -35,6 +44,16 @@ TYPE_CLASSES = {
     "Hike": "type-hike",
     "Ride": "type-ride",
     "VirtualRide": "type-ride",
+}
+
+TYPE_CLASSES.update(dict.fromkeys(RIDE_TYPES, "type-ride"))
+
+LOG_COLUMNS = {
+    "all": ("Type", "Miles", "Time"),
+    "run": ("Miles", "Time", "Pace"),
+    "walk": ("Miles", "Time", "Pace"),
+    "bike": ("Miles", "Time", "Speed", "Gain"),
+    "hike": ("Miles", "Time", "Gain"),
 }
 
 TYPE_LABELS = {
@@ -53,7 +72,9 @@ class ActivityRow:
     date_str: str
     type_name: str
     dist_mi: float
-    moving_minutes: int
+    moving_seconds: int
+    speed_mph: float | None
+    gain_ft: float | None
     id_value: str | None = None
 
 
@@ -77,7 +98,9 @@ def load_activities_by_month(activities_dir: Path) -> dict[tuple[int, int], list
                 date_str=d.strftime("%Y-%m-%d"),
                 type_name=activity_type(activity) or "Activity",
                 dist_mi=meters_to_miles(meters),
-                moving_minutes=round(moving_seconds / 60),
+                moving_seconds=moving_seconds,
+                speed_mph=mps_to_mph(safe_float(activity["average_speed"])) if activity.get("average_speed") is not None else None,
+                gain_ft=meters_to_feet(safe_float(activity["total_elevation_gain"])) if activity.get("total_elevation_gain") is not None else None,
                 id_value=activity_id(activity),
             )
         )
@@ -107,81 +130,103 @@ def render_type_totals(counter: Counter[str]) -> str:
     )
 
 
-def render_month_section(year: int, month: int, activities: list[ActivityRow]) -> str:
+def activity_cells(row: ActivityRow, view: str) -> str:
+    time = seconds_to_hhmmss(row.moving_seconds)
+    cells = [f"<td>{row.dist_mi:.2f}</td>", f"<td>{time}</td>"]
+    if view == "all":
+        cells.insert(0, (
+            f'<td class="type-column"><span class="type-badge {escape(type_class(row.type_name))}">'
+            f'{escape(row.type_name)}</span></td>'
+        ))
+    if view in {"run", "walk"}:
+        pace = pace_mmss(row.dist_mi, row.moving_seconds)
+        cells.append(f"<td>{pace or '—'}</td>")
+    if view == "bike":
+        speed = f"{row.speed_mph:.1f} mph" if row.speed_mph is not None else "—"
+        cells.append(f"<td>{speed}</td>")
+    if view in {"bike", "hike"}:
+        gain = f"{row.gain_ft:,.0f} ft" if row.gain_ft is not None else "—"
+        cells.append(f"<td>{gain}</td>")
+    return "".join(cells)
+
+
+def render_activity_row(row: ActivityRow, view: str) -> str:
+    started = date.fromisoformat(row.date_str)
+    day = f"{started:%b} {started.day}"
+    date_link = activity_detail_link(row.id_value, day, log_filter=view)
+    return (
+        f'<tr data-activity="{row.id_value or ""}"><td>{date_link}</td>'
+        f'{activity_cells(row, view)}<td class="map-column">{activity_thumbnail(row.id_value)}</td></tr>'
+    )
+
+
+def render_month_section(year: int, month: int, activities: list[ActivityRow], view: str) -> str:
     month_name = date(year, month, 1).strftime("%B %Y")
-    month_activities = sorted(activities, key=lambda row: row.date_str, reverse=True)
+    rows = sorted(activities, key=lambda row: row.date_str, reverse=True)
+    total_miles = sum(row.dist_mi for row in rows)
+    total_seconds = sum(row.moving_seconds for row in rows)
+    count_label = ACTIVITY_FILTERS[view][2]
+    stats = [
+        (count_label, str(len(rows))),
+        ("Distance", f"{total_miles:.2f} <span>mi</span>"),
+        ("Time", seconds_to_hhmmss(total_seconds)),
+    ]
+    if view in {"run", "walk"}:
+        pace = pace_mmss(total_miles, total_seconds)
+        if pace:
+            stats.append(("Average pace", f"{pace}<span>/mi</span>"))
+    elif view in {"bike", "hike"} and any(row.gain_ft is not None for row in rows):
+        gain = sum(row.gain_ft or 0 for row in rows)
+        stats.append(("Elevation gain", f"{gain:,.0f} <span>ft</span>"))
 
-    total_miles = sum(row.dist_mi for row in month_activities)
-    total_minutes = sum(row.moving_minutes for row in month_activities)
-    type_counts = Counter(row.type_name for row in month_activities)
+    totals = ""
+    if view == "all":
+        type_counts = Counter(row.type_name for row in rows)
+        totals = f'<div class="type-totals">{render_type_totals(type_counts)}</div>'
+    summary = "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in stats)
 
-    rows = []
-    for row in month_activities:
-        activity_date = date.fromisoformat(row.date_str)
-        day = f"{activity_date.strftime('%b')} {activity_date.day}"
-        rows.append(
-            f"""
-            <tr>
-              <td>{activity_detail_link(row.id_value, day)}</td>
-              <td>
-                <span class="type-badge {escape(type_class(row.type_name))}">
-                  {escape(row.type_name)}
-                </span>
-              </td>
-              <td>{row.dist_mi:.2f}</td>
-              <td>{row.moving_minutes} min</td>
-              <td class="map-column">{activity_thumbnail(row.id_value)}</td>
-            </tr>"""
-        )
+    table_rows = "".join(render_activity_row(row, view) for row in rows)
+    headers = "".join(
+        '<th scope="col" class="type-column">Type</th>' if column == "Type" else f'<th scope="col">{column}</th>'
+        for column in LOG_COLUMNS[view]
+    )
 
     return f"""
     <section class="month-section">
       <div class="month-heading">
         <div class="month-title">
           <h2>{escape(month_name)}</h2>
-          <div class="type-totals">
-            {render_type_totals(type_counts)}
-          </div>
+          {totals}
         </div>
-        <dl class="month-summary">
-          <div><dt>Activities</dt><dd>{len(month_activities)}</dd></div>
-          <div><dt>Distance</dt><dd>{total_miles:.2f} <span>mi</span></dd></div>
-          <div><dt>Time</dt><dd>{total_minutes} <span>min</span></dd></div>
-        </dl>
+        <dl class="month-summary">{summary}</dl>
       </div>
       <div class="table-wrap">
-        <table>
+        <table aria-label="{month_name}">
           <thead>
-            <tr>
-              <th>Day</th>
-              <th>Type</th>
-              <th>Miles</th>
-              <th>Time</th>
-              <th class="map-column">Map</th>
-            </tr>
+            <tr><th scope="col">Day</th>{headers}<th scope="col" class="map-column">Map</th></tr>
           </thead>
-          <tbody>
-            {''.join(rows)}
-          </tbody>
+          <tbody>{table_rows}</tbody>
         </table>
       </div>
     </section>"""
 
 
 def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -> str:
-    month_keys = sorted(activities_by_month.keys(), reverse=True)
-
-    month_sections = [
-        render_month_section(year, month, activities_by_month[(year, month)])
-        for year, month in month_keys
-    ]
+    panels = {}
+    for view, (_, activity_types, _) in ACTIVITY_FILTERS.items():
+        sections = []
+        for (year, month), rows in sorted(activities_by_month.items(), reverse=True):
+            matches = [row for row in rows if activity_types is None or row.type_name in activity_types]
+            if matches:
+                sections.append(render_month_section(year, month, matches, view))
+        panels[view] = "".join(sections) or '<p class="empty-state">No matching activities in the archive.</p>'
 
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Activity Log</title>
+  <title>Activity Logs</title>
   <style>
 {THEME_CSS}
 {ACTIVITY_ROW_LINK_CSS}
@@ -221,11 +266,6 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
       letter-spacing: -0.055em;
     }}
 
-    h1 span {{
-      color: var(--accent);
-      font-style: italic;
-    }}
-
     h2 {{
       font-size: {DATE_HEADING_SIZE};
       font-weight: 800;
@@ -233,9 +273,11 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
       letter-spacing: -0.035em;
     }}
 
-    .month-section {{
-      margin-top: 18px;
-    }}
+{ACTIVITY_FILTER_CSS}
+
+    .empty-state {{ color: var(--label); }}
+
+    h1 em {{ color: var(--accent); }}
 
     .month-section + .month-section {{
       margin-top: 64px;
@@ -351,8 +393,7 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
 
     th:first-child,
     td:first-child,
-    th:nth-child(2),
-    td:nth-child(2) {{
+    .type-column {{
       text-align: left;
     }}
 
@@ -393,7 +434,7 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
 
       .month-summary {{
         grid-auto-flow: row;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
         gap: 12px;
         margin-top: 16px;
       }}
@@ -406,15 +447,40 @@ def render_html(activities_by_month: dict[tuple[int, int], list[ActivityRow]]) -
     #embedded:target > header {{ display: none; }}
 {EMBEDDED_REPORT_SPACING_CSS}
 {ROUTE_THUMBNAIL_CSS}
+    @media (max-width: 420px) {{
+      [data-activity-view="bike"] th, [data-activity-view="bike"] td {{ padding-inline: 4px; }}
+      [data-activity-view="bike"] td {{ font-size: 0.875rem; }}
+    }}
   </style>
 </head>
 <body>
   <main id="embedded">
     <header>
-      <h1>Activity <span>Log</span></h1>
+      <h1><span data-activity-title-prefix>Activity</span> <em>Logs</em></h1>
     </header>
-    {''.join(month_sections)}
+    {render_activity_filter(panels)}
   </main>
+<script>
+{ACTIVITY_FILTER_SCRIPT}
+  const restore = host.history.state?.reportScrollY;
+  const activity = url.searchParams.get("activity");
+  if (Number.isFinite(restore) || /^[0-9]+$/.test(activity ?? "")) {{
+    window.addEventListener("load", () => window.requestAnimationFrame(() => {{
+      if (Number.isFinite(restore)) {{
+        window.scrollTo(0, restore);
+      }} else {{
+        document.querySelector(`[data-activity-view]:not([hidden]) [data-activity="${{activity}}"]`)
+          ?.scrollIntoView({{ block: "center" }});
+      }}
+    }}));
+  }}
+
+  document.addEventListener("click", (event) => {{
+    if (event.target.closest(".activity-detail-link") && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {{
+      host.history.replaceState({{ ...host.history.state, reportScrollY: window.scrollY }}, "");
+    }}
+  }});
+</script>
 </body>
 </html>
 """
